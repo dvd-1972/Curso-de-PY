@@ -473,7 +473,12 @@ def _bico(esmaecer):
     # divisas das faixas (graus; 180 = horizontal para a esquerda, 90 = para baixo).
     # 190: a borda de cima sobe e invade a área branca; 151: a faixa azul-noite
     # cobre a marca Druppel inteira; 108/82: o Azul Céu cobre o "1 L" inteiro.
-    DIVISAS = [190, 170, 151, 128, 108, 82]
+    DIVISAS = [None, 168, 151, 128, 108, 82]
+    # borda de cima: deixa entre o leque e o topo do painel (y=760, na borda
+    # esquerda) a mesma folga cinza que sobra embaixo à direita, entre a borda
+    # direita do leque e a lateral do painel (na faixa inferior, y=2294).
+    folga = W - (OX + (2294 - OY) / math.tan(math.radians(DIVISAS[-1])))
+    DIVISAS[0] = 180 + math.degrees(math.atan((OY - (760 + folga)) / OX))
     BORDA_SUP, LEQUE = DIVISAS[0], DIVISAS[0] - DIVISAS[-1]
     EIXO = BORDA_SUP - LEQUE / 2       # direção do jato
     R = 2600                           # alcance (sai do painel)
@@ -629,7 +634,7 @@ def montar(esmaecer=True):
     cont, _ = texto_em_curva(f_semi, "CONTEÚDO", 1900, 2070, 34, AZUL_NOITE, "end", espac=0.25)
 
     Y_NEVOA_INI, Y_NEVOA_FIM = 1640, 1900
-    Y_TOPO = 600 if FORMA == "bico" else 760   # o leque do bico pode invadir a área branca
+    Y_TOPO = 760
     Y_CORTE = 2294 if FORMA == "bico" else 1880   # fim das faixas (bico: até a faixa inferior)
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{LARGURA_MM}mm" height="{ALTURA_MM}mm" viewBox="0 0 {W} {H}">
   <title>Rótulo START Adjuvante Multitarefas {VOLUME}</title>
