@@ -133,7 +133,7 @@ def _x_na_altura(borda, y):
     return pts[0][0] if y < pts[0][1] else pts[-1][0]
 
 
-def setas():
+def setas(esmaecer=True):
     """Cinco faixas em perspectiva. A central se abre embaixo até encostar nas
     setas 2 e 4, como jatos sobrepostos de uma aplicação sem falhas."""
     FATOR_X, FATOR_W, Y_CURVA = 4.6, 2.6, 1470
@@ -168,11 +168,12 @@ def setas():
         xd = max(xc + wt / 2, _x_na_altura(borda_dir, y) + SOBREPOR)
         esq.append((xc - wt / 2 + (xe - (xc - wt / 2)) * s, y))
         dir_.append((xc + wt / 2 + (xd - (xc + wt / 2)) * s, y))
-    out.append(_fechar(esq, dir_, xc, wt, ponta, "url(#gradCentral)"))
+    out.append(_fechar(esq, dir_, xc, wt, ponta, "url(#gradCentral)" if esmaecer else cor))
     return "\n    ".join(out)
 
 
-def montar():
+def montar(esmaecer=True):
+    """esmaecer=True: setas somem numa névoa; False: setas sólidas com corte reto."""
     f_bold = carregar_fonte(800)
     f_semi = carregar_fonte(600)
 
@@ -189,10 +190,11 @@ def montar():
     cont, _ = texto_em_curva(f_semi, "CONTEÚDO", 1900, 2070, 34, AZUL_NOITE, "end", espac=0.25)
 
     Y_NEVOA_INI, Y_NEVOA_FIM = 1640, 1900
+    Y_CORTE = 1880                      # fim das setas na versão sólida
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{LARGURA_MM}mm" height="{ALTURA_MM}mm" viewBox="0 0 {W} {H}">
   <title>Rótulo START Adjuvante Multitarefas {VOLUME}</title>
   <defs>
-    <clipPath id="areaSetas"><rect x="0" y="760" width="{W}" height="1534"/></clipPath>
+    <clipPath id="areaSetas"><rect x="0" y="760" width="{W}" height="{(2294 if esmaecer else Y_CORTE) - 760}"/></clipPath>
     <!-- base da seta central: Azul Noite clareando para Azul Calda (evita cinza na névoa) -->
     <linearGradient id="gradCentral" x1="0" y1="1480" x2="0" y2="1760" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="{AZUL_NOITE}"/>
@@ -218,9 +220,9 @@ def montar():
 
   <!-- setas ascendentes -->
   <g clip-path="url(#areaSetas)">
-    {setas()}
+    {setas(esmaecer)}
   </g>
-  <rect x="0" y="{Y_NEVOA_INI}" width="{W}" height="{2294 - Y_NEVOA_INI}" fill="url(#nevoa)"/>
+  {f'<rect x="0" y="{Y_NEVOA_INI}" width="{W}" height="{2294 - Y_NEVOA_INI}" fill="url(#nevoa)"/>' if esmaecer else ""}
 
   <!-- empresa -->
   {logo_druppel}
@@ -256,7 +258,9 @@ const {{ chromium }} = require('playwright');
 
 if __name__ == "__main__":
     SAIDA.mkdir(exist_ok=True)
-    destino = (SAIDA / f"rotulo-start-{VOLUME.replace(' ', '')}.svg").resolve()
-    destino.write_text(montar(), encoding="utf-8")
-    exportar(destino)
-    print("Gerado:", destino, destino.with_suffix(".png"), destino.with_suffix(".pdf"))
+    base = f"rotulo-start-{VOLUME.replace(' ', '')}"
+    for sufixo, esm in (("", True), ("-solido", False)):
+        destino = (SAIDA / f"{base}{sufixo}.svg").resolve()
+        destino.write_text(montar(esm), encoding="utf-8")
+        exportar(destino)
+        print("Gerado:", destino.with_suffix(".*"))
