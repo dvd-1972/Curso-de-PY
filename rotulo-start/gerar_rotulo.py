@@ -116,8 +116,8 @@ def montar():
     logo_start, alt_start = logo("start-principal-cor.svg", 250, 210, 1500)
     logo_druppel, alt_dr = logo("druppel-horizontal-cor.svg", 40, 1915, 880)
 
-    vol, _ = texto_em_curva(f_bold, VOLUME, 1860, 2150, 190, AZUL_NOITE, "end")
-    cont, _ = texto_em_curva(f_semi, "CONTEÚDO", 1860, 1925, 34, AZUL_NOITE, "end", espac=0.25)
+    vol, _ = texto_em_curva(f_bold, VOLUME, 1900, 2170, 110, AZUL_NOITE, "end")
+    cont, _ = texto_em_curva(f_semi, "CONTEÚDO", 1900, 2030, 34, AZUL_NOITE, "end", espac=0.25)
 
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{LARGURA_MM}mm" height="{ALTURA_MM}mm" viewBox="0 0 {W} {H}">
   <title>Rótulo START Adjuvante Multitarefas {VOLUME}</title>
