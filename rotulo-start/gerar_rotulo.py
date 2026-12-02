@@ -24,7 +24,7 @@ FONTE = BASE / "fontes" / "archivo-latin-wdth-normal.woff2"
 
 # ---- PARÂMETROS DO RÓTULO ----
 VOLUME = "1 L"
-FORMA = "obliqua"                   # "obliqua", "perspectiva", "lateral", "aviao_unico", "aviao" ou "seta"
+FORMA = "subida"                    # "subida", "obliqua", "perspectiva", "lateral", "aviao_unico", "aviao" ou "seta"
 ALTURA_VOLUME_MM = 4               # altura real do número (ex.: o "1")
 LARGURA_MM, ALTURA_MM = 100, 120   # área útil da frente do frasco
 
@@ -424,11 +424,53 @@ def _obliqua(esmaecer):
     return "\n    ".join(out)
 
 
+def _subida(esmaecer):
+    """Avião de perfil em subida (bico para cima); a faixa vem da esquerda quase
+    na horizontal e curva para cima até a barra, na mesma inclinação do avião."""
+    NARIZ, L, SUB = (1720, 1190), 760, 12        # nariz, comprimento, subida (graus)
+    T_BARRA, T_ESQ = 50, 300                      # espessura da faixa na barra e na esquerda
+    Y_ESQ = 1600                                  # altura da faixa na borda esquerda
+    nx, ny = NARIZ
+    aviao, (bx0, by0) = _aviao_perfil(nx, ny, L)
+    a = math.radians(-SUB)
+    vx, vy = bx0 - nx, by0 - ny
+    bx = nx + vx * math.cos(a) - vy * math.sin(a)
+    by = ny + vx * math.sin(a) + vy * math.cos(a)
+    eixo = (-math.cos(math.radians(SUB)), math.sin(math.radians(SUB)))  # para trás, na inclinação
+    P0, P3 = (bx, by), (-150, Y_ESQ)
+    P1 = (bx + eixo[0] * 380, by + eixo[1] * 380)
+    P2 = (bx - 900, Y_ESQ)
+    cores = [AZUL_CEU, AZUL_CALDA, AZUL_NOITE, AZUL_CALDA, AZUL_CEU]
+    n = 120
+    centro = [_cubica(P0, P1, P2, P3, i / n) for i in range(n + 1)]
+    def borda(k):
+        pts = []
+        for i, ((x, y), (dx, dy)) in enumerate(centro):
+            u = i / n
+            t = T_BARRA + (T_ESQ - T_BARRA) * u ** 0.8
+            Ln = math.hypot(dx, dy) or 1
+            nxv, nyv = -dy / Ln, dx / Ln
+            o = (k / 5 - 0.5) * t
+            pts.append((x + nxv * o, y + nyv * o))
+        return pts
+    bordas = [borda(k) for k in range(6)]
+    out = []
+    for i, cor in enumerate(cores):
+        pts = bordas[i] + bordas[i + 1][::-1]
+        d = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts) + " Z"
+        fill = "url(#gradCentral)" if (i == 2 and esmaecer) else cor
+        out.append(f'<path d="{d}" fill="{fill}" stroke="{fill}" stroke-width="1.5"/>')
+    out.append(f'<g transform="rotate({-SUB} {nx} {ny})">{aviao}</g>')
+    return "\n    ".join(out)
+
+
 def setas(esmaecer=True, forma=None):
     """Cinco faixas em perspectiva. A central se abre embaixo até encostar nas
     faixas 2 e 4, como passadas sobrepostas de uma aplicação sem falhas.
     forma = "aviao": cada faixa é o rastro de um avião agrícola; "seta": setas."""
     forma = forma or FORMA
+    if forma == "subida":
+        return _subida(esmaecer)
     if forma == "obliqua":
         return _obliqua(esmaecer)
     if forma == "perspectiva":
