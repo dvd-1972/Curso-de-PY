@@ -146,15 +146,19 @@ def _aviao(cx, y_asa, env, cor=AZUL_NOITE):
     cx: eixo; y_asa: bordo de ataque da asa; env: envergadura (unidades)."""
     def P(x, y):
         return f"{cx + x * env:.1f},{y_asa + y * env:.1f}"
-    fus = (f"M{P(-0.05,-0.29)} Q{P(-0.05,-0.335)} {P(0,-0.335)} Q{P(0.05,-0.335)} {P(0.05,-0.29)} "
-           f"L{P(0.045,0.10)} L{P(0.018,0.42)} L{P(-0.018,0.42)} L{P(-0.045,0.10)} Z")
-    asa = (f"M{P(-0.49,0)} L{P(0.49,0)} Q{P(0.51,0.08)} {P(0.49,0.16)} "
-           f"L{P(-0.49,0.16)} Q{P(-0.51,0.08)} {P(-0.49,0)} Z")
-    emp = (f"M{P(-0.17,0.345)} L{P(0.17,0.345)} Q{P(0.185,0.38)} {P(0.17,0.415)} "
-           f"L{P(-0.17,0.415)} Q{P(-0.185,0.38)} {P(-0.17,0.345)} Z")
-    helice = f"M{P(-0.12,-0.356)} L{P(0.12,-0.356)} L{P(0.12,-0.336)} L{P(-0.12,-0.336)} Z"
-    cabine = (f"M{P(-0.028,-0.17)} Q{P(0,-0.21)} {P(0.028,-0.17)} L{P(0.028,-0.05)} "
-              f"L{P(-0.028,-0.05)} Z")
+    # Proporções inspiradas em um agrícola monomotor de asa baixa (tipo Ipanema):
+    # comprimento ~0,63 da envergadura, asa reta com leve afilamento e pontas
+    # retas, nariz curto (motor), cabine sobre a asa, empenagem ~1/3 da envergadura.
+    fus = (f"M{P(-0.042,-0.19)} Q{P(-0.045,-0.225)} {P(0,-0.228)} Q{P(0.045,-0.225)} {P(0.042,-0.19)} "
+           f"L{P(0.046,-0.06)} L{P(0.046,0.12)} L{P(0.02,0.40)} L{P(-0.02,0.40)} "
+           f"L{P(-0.046,0.12)} L{P(-0.046,-0.06)} Z")
+    asa = (f"M{P(-0.50,0.005)} L{P(0.50,0.005)} L{P(0.50,0.125)} L{P(0.045,0.155)} "
+           f"L{P(-0.045,0.155)} L{P(-0.50,0.125)} Z")
+    emp = (f"M{P(-0.17,0.335)} L{P(0.17,0.335)} L{P(0.165,0.405)} L{P(-0.165,0.405)} Z "
+           f"M{P(-0.008,0.24)} L{P(0.008,0.24)} L{P(0.008,0.415)} L{P(-0.008,0.415)} Z")
+    helice = f"M{P(-0.10,-0.248)} L{P(0.10,-0.248)} L{P(0.10,-0.234)} L{P(-0.10,-0.234)} Z"
+    cabine = (f"M{P(-0.03,-0.02)} Q{P(0,-0.07)} {P(0.03,-0.02)} L{P(0.03,0.11)} "
+              f"Q{P(0,0.13)} {P(-0.03,0.11)} Z")
     contorno = min(env * 0.035, 14)
     return (f'<g fill="{cor}" stroke="{GELO}" stroke-width="{contorno:.1f}" '
             f'stroke-linejoin="round" paint-order="stroke">'
