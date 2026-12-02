@@ -24,7 +24,7 @@ FONTE = BASE / "fontes" / "archivo-latin-wdth-normal.woff2"
 
 # ---- PARÂMETROS DO RÓTULO ----
 VOLUME = "1 L"
-FORMA = "lateral"                   # "lateral", "aviao_unico", "aviao" ou "seta"
+FORMA = "perspectiva"               # "perspectiva", "lateral", "aviao_unico", "aviao" ou "seta"
 ALTURA_VOLUME_MM = 4               # altura real do número (ex.: o "1")
 LARGURA_MM, ALTURA_MM = 100, 120   # área útil da frente do frasco
 
@@ -249,11 +249,39 @@ def _lateral(esmaecer):
     return "\n    ".join(out)
 
 
+def _perspectiva(esmaecer):
+    """Avião e faixas no mesmo plano em perspectiva. Tudo é desenhado num
+    referencial local (avião visto de cima, bico para cima, faixas atrás dele) e
+    depois girado na direção do voo e achatado na vertical, igual para os dois."""
+    CX, CY = 1400, 990              # centro da asa na tela
+    GIRO, ACHATA = 38, 0.58          # direção do voo (graus) e inclinação do chão
+    ENV, BARRA = 600, 0.62           # envergadura local e fração com barra
+    COMPR, ABERTURA, CURVA = 2900, 560, 1.35
+    cores = [AZUL_CEU, AZUL_CALDA, AZUL_NOITE, AZUL_CALDA, AZUL_CEU]
+    y_topo = ENV * 0.16              # bordo de fuga (barra de pulverização)
+    larg_topo = ENV * BARRA / 5
+    def divisa(k, y):
+        s = (y - y_topo) / (COMPR - y_topo)
+        x_t, x_b = (k - 2.5) * larg_topo, (k - 2.5) * ABERTURA
+        return x_t + (x_b - x_t) * s ** CURVA
+    ys = [y_topo + (COMPR - y_topo) * i / 120 for i in range(121)]
+    faixas = []
+    for i, cor in enumerate(cores):
+        pts = [(divisa(i, y), y) for y in ys] + [(divisa(i + 1, y) + (2 if i < 4 else 0), y) for y in ys[::-1]]
+        d = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts) + " Z"
+        fill = "url(#gradCentral)" if (i == 2 and esmaecer) else cor
+        faixas.append(f'<path d="{d}" fill="{fill}"/>')
+    t = f'translate({CX},{CY}) scale(1,{ACHATA}) rotate({GIRO})'
+    return (f'<g transform="{t}">' + "".join(faixas) + _aviao(0, 0, ENV) + '</g>')
+
+
 def setas(esmaecer=True, forma=None):
     """Cinco faixas em perspectiva. A central se abre embaixo até encostar nas
     faixas 2 e 4, como passadas sobrepostas de uma aplicação sem falhas.
     forma = "aviao": cada faixa é o rastro de um avião agrícola; "seta": setas."""
     forma = forma or FORMA
+    if forma == "perspectiva":
+        return _perspectiva(esmaecer)
     if forma == "lateral":
         return _lateral(esmaecer)
     if forma == "aviao_unico":
