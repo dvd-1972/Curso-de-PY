@@ -1,7 +1,7 @@
-"""Gera o rótulo frontal do adjuvante START (bombona 5 L).
+"""Gera o rótulo frontal do adjuvante START (frasco 1 L).
 
 Uso:  python gerar_rotulo.py
-Saídas em ./saida: rotulo-start-5L.svg, .png (300 dpi) e .pdf.
+Saídas em ./saida: rotulo-start-<volume>.svg, .png (300 dpi) e .pdf.
 
 Todos os textos são convertidos em curvas, então o SVG/PDF abre igual em
 qualquer máquina, sem precisar das fontes instaladas.
@@ -21,8 +21,14 @@ LOGOS = BASE / "logos"
 SAIDA = BASE / "saida"
 FONTE = BASE / "fontes" / "archivo-latin-wdth-normal.woff2"
 
-# Medidas: 1 unidade = 0,1 mm. Rótulo 200 x 240 mm.
+# ---- PARÂMETROS DO RÓTULO ----
+VOLUME = "1 L"
+LARGURA_MM, ALTURA_MM = 100, 120   # área útil da frente do frasco
+
+# Grade de desenho fixa (2000 x 2400); o SVG é escalado para LARGURA_MM.
+# Mantenha a proporção 5:6 ou ajuste o layout.
 W, H = 2000, 2400
+MM = LARGURA_MM / W                 # mm por unidade
 
 # Paleta da prancha START (STR-ID-001) e Druppel (DRP-ID-001)
 AZUL_NOITE = "#0B2C5A"
@@ -108,13 +114,13 @@ def montar():
     f_semi = carregar_fonte(600)
 
     logo_start, alt_start = logo("start-principal-cor.svg", 250, 210, 1500)
-    logo_druppel, alt_dr = logo("druppel-horizontal-cor.svg", 70, 1925, 760)
+    logo_druppel, alt_dr = logo("druppel-horizontal-cor.svg", 40, 1915, 880)
 
-    vol, _ = texto_em_curva(f_bold, "5 L", 1860, 2150, 190, AZUL_NOITE, "end")
+    vol, _ = texto_em_curva(f_bold, VOLUME, 1860, 2150, 190, AZUL_NOITE, "end")
     cont, _ = texto_em_curva(f_semi, "CONTEÚDO", 1860, 1925, 34, AZUL_NOITE, "end", espac=0.25)
 
-    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="200mm" height="240mm" viewBox="0 0 {W} {H}">
-  <title>Rótulo START Adjuvante Multitarefas 5 L</title>
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{LARGURA_MM}mm" height="{ALTURA_MM}mm" viewBox="0 0 {W} {H}">
+  <title>Rótulo START Adjuvante Multitarefas {VOLUME}</title>
   <defs>
     <linearGradient id="gradSeta" x1="0" y1="1" x2="0" y2="0" gradientUnits="objectBoundingBox">
       <stop offset="0" stop-color="{AZUL_CEU}" stop-opacity="0"/>
@@ -158,15 +164,15 @@ def montar():
 
 def exportar(svg_path):
     """PNG 300 dpi e PDF vetorial via Chromium (Playwright)."""
+    px_w, px_h = round(LARGURA_MM / 25.4 * 96), round(ALTURA_MM / 25.4 * 96)
     script = f"""
 const {{ chromium }} = require('playwright');
 (async () => {{
   const b = await chromium.launch();
-  const p = await b.newPage({{ viewport: {{ width: 756, height: 907 }}, deviceScaleFactor: 3.125 }});
+  const p = await b.newPage({{ viewport: {{ width: {px_w}, height: {px_h} }}, deviceScaleFactor: 3.125 }});
   await p.goto('file://{svg_path}');
-  await p.screenshot({{ path: '{svg_path.with_suffix(".png")}', clip: {{x:0,y:0,width:756,height:907}} }});
-  await p.goto('file://{svg_path}');
-  await p.pdf({{ path: '{svg_path.with_suffix(".pdf")}', width: '200mm', height: '240mm', printBackground: true, pageRanges: '1' }});
+  await p.screenshot({{ path: '{svg_path.with_suffix(".png")}', clip: {{x:0,y:0,width:{px_w},height:{px_h}}} }});
+  await p.pdf({{ path: '{svg_path.with_suffix(".pdf")}', width: '{LARGURA_MM}mm', height: '{ALTURA_MM}mm', printBackground: true, pageRanges: '1' }});
   await b.close();
 }})();
 """
@@ -175,7 +181,7 @@ const {{ chromium }} = require('playwright');
 
 if __name__ == "__main__":
     SAIDA.mkdir(exist_ok=True)
-    destino = (SAIDA / "rotulo-start-5L.svg").resolve()
+    destino = (SAIDA / f"rotulo-start-{VOLUME.replace(' ', '')}.svg").resolve()
     destino.write_text(montar(), encoding="utf-8")
     exportar(destino)
     print("Gerado:", destino, destino.with_suffix(".png"), destino.with_suffix(".pdf"))
