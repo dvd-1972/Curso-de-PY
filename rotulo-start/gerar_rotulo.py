@@ -1,7 +1,7 @@
-"""Gera o rótulo frontal 1 L dos adjuvantes da linha (START, REDDING): bico leque
+"""Gera o rótulo frontal 1 L dos adjuvantes da linha (START, TOTEN): bico leque
 com o jato em cinco faixas, marca Druppel em negativo sobre a faixa escura.
 
-Uso:  python gerar_rotulo.py [start|redding]   (sem argumento: todos)
+Uso:  python gerar_rotulo.py [start|toten]   (sem argumento: todos)
 Saídas em ./saida: rotulo-<produto>-<volume>.svg, .png (300 dpi) e .pdf.
 Versões anteriores (setas, aviões etc.) ficam no histórico do git.
 
@@ -50,11 +50,12 @@ PRODUTOS = {
         "cores": {"escuro": AZUL_NOITE, "medio": AZUL_CALDA, "claro": AZUL_CEU, "gelo": GELO},
         "logo": "start-principal-cor.svg",          # logo original (Drive)
     },
-    "redding": {
+    "toten": {
         # verdes tirados do rótulo do Ares (Ares-5litros_novo-logo.png)
         "cores": {"escuro": "#014619", "medio": "#00984B", "claro": "#96BC33", "gelo": "#EDF6EF"},
-        "assinatura": [("RE", "escuro"), ("DD", "medio"), ("ING", "escuro")],
+        "assinatura": [("TO", "escuro"), ("T", "medio"), ("EN", "escuro")],
         "descritor": "ADJUVANTE AGRÍCOLA",
+        "largura": 1819.714 * 1500 / 2119.714,     # mesma largura da palavra START
     },
 }
 
