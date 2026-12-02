@@ -82,44 +82,65 @@ def logo(arquivo, x, y, largura):
 
 
 # ---------- setas ascendentes (abrem embaixo, curvam e sobem paralelas) ----------
-# Perspectiva única: na altura y, cada faixa fica em  centro + desloc * g(y)
-# e tem largura  larg * h(y). Como g é igual para todas, as faixas nunca se
-# cruzam; g e h valem 1 a partir de Y_CURVA (trecho vertical).
-FATOR_X, FATOR_W = 2.5, 2.2      # quanto a base abre e alarga em relação ao topo
-Y_BASE, Y_CURVA = 1900, 1440     # Y_BASE fica abaixo do recorte do painel
+def _cubica(p0, p1, p2, p3, t):
+    u = 1 - t
+    pt = tuple(u**3*a + 3*u*u*t*b + 3*u*t*t*c + t**3*d for a, b, c, d in zip(p0, p1, p2, p3))
+    dv = tuple(3*u*u*(b-a) + 6*u*t*(c-b) + 3*t*t*(d-c) for a, b, c, d in zip(p0, p1, p2, p3))
+    return pt, dv
 
 
-def _fator(y, fator):
-    if y <= Y_CURVA:
-        return 1.0
-    s = (Y_BASE - y) / (Y_BASE - Y_CURVA)          # 0 na base, 1 no fim da curva
-    return 1 + (fator - 1) * (1 - s) ** 2.2
-
-
-def _seta(desloc, larg, y_ponta, cor, n=90):
-    xc = W / 2
-    cab_l, cab_h = larg * 1.9, larg * 1.1
-    ys = [Y_BASE - (Y_BASE - Y_CURVA) * i / n for i in range(n + 1)]
-    esq = [(xc + desloc * _fator(y, FATOR_X) - larg * _fator(y, FATOR_W) / 2, y) for y in ys]
-    dir_ = [(xc + desloc * _fator(y, FATOR_X) + larg * _fator(y, FATOR_W) / 2, y) for y in ys]
-    xt, yb = xc + desloc, y_ponta + cab_h
-    pts = esq + [(xt - larg / 2, yb), (xt - cab_l / 2, yb), (xt, y_ponta),
-                 (xt + cab_l / 2, yb), (xt + larg / 2, yb)] + dir_[::-1]
+def _seta(xb, wb, xt, wt, y_curva, y_ponta, cor, y0=1900, n=80, prolongar=700):
+    """xb/wb: posição e largura na base; xt/wt: no trecho vertical.
+    A base é prolongada em linha reta (na direção em que a seta já vem) por
+    `prolongar` unidades, para sempre sair pela borda do painel."""
+    cab_l, cab_h = wt * 2.1, wt * 1.25
+    p0, p3 = (xb, y0), (xt, y_curva)
+    p1 = (xb + (xt - xb) * 0.45, y0 - (y0 - y_curva) * 0.30)
+    p2 = (xt, y_curva + (y0 - y_curva) * 0.55)
+    esq, dir_ = [], []
+    for i in range(n + 1):
+        t = i / n
+        (x, y), (dx, dy) = _cubica(p0, p1, p2, p3, t)
+        L = math.hypot(dx, dy) or 1
+        nx, ny = -dy / L, dx / L
+        k = t * t * (3 - 2 * t)
+        h = (wb + (wt - wb) * k) / 2
+        esq.append((x - nx * h, y - ny * h))
+        dir_.append((x + nx * h, y + ny * h))
+    if esq[-1][0] > dir_[-1][0]:
+        esq, dir_ = dir_, esq
+    # prolongamento reto da base
+    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+    L = math.hypot(dx, dy) or 1
+    ex, ey = -dx / L * prolongar, -dy / L * prolongar
+    esq.insert(0, (esq[0][0] + ex, esq[0][1] + ey))
+    dir_.insert(0, (dir_[0][0] + ex, dir_[0][1] + ey))
+    yb = y_ponta + cab_h
+    pts = esq + [(xt - wt / 2, yb), (xt - cab_l / 2, yb), (xt, y_ponta),
+                 (xt + cab_l / 2, yb), (xt + wt / 2, yb)] + dir_[::-1]
     d = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts) + " Z"
     return f'<path d="{d}" fill="{cor}"/>'
 
 
 def setas():
+    """Cinco faixas em perspectiva: a base abre FATOR_X vezes o espaçamento do
+    topo e alarga FATOR_W vezes."""
+    FATOR_X, FATOR_W, Y_CURVA = 4.6, 2.6, 1470
     # (deslocamento do eixo no topo, largura no topo, ponta, cor)
     conf = [
-        # setas externas alinhadas às bordas da palavra START (x ≈ 356 e 1644)
-        (-534, 96, 1170, AZUL_CEU),
-        (-267, 112, 1020, AZUL_CALDA),
-        (0, 128, 880, AZUL_NOITE),
-        (267, 112, 1100, AZUL_CALDA),
-        (534, 96, 1240, AZUL_CEU),
+        (-300, 74, 1180, AZUL_CEU),
+        (-150, 84, 1000, AZUL_CALDA),
+        (0, 96, 860, AZUL_NOITE),
+        (150, 84, 1120, AZUL_CALDA),
+        (300, 74, 1280, AZUL_CEU),
     ]
-    return "\n    ".join(_seta(*c) for c in conf)
+    ordem = [0, 4, 1, 3, 2]          # externas atrás, central na frente
+    out = []
+    for i in ordem:
+        off, wt, ponta, cor = conf[i]
+        out.append(_seta(W / 2 + off * FATOR_X, wt * FATOR_W, W / 2 + off, wt,
+                         Y_CURVA, ponta, cor))
+    return "\n    ".join(out)
 
 
 def montar():
