@@ -24,7 +24,7 @@ FONTE = BASE / "fontes" / "archivo-latin-wdth-normal.woff2"
 
 # ---- PARÂMETROS DO RÓTULO ----
 VOLUME = "1 L"
-FORMA = "aviao_unico"               # "aviao_unico", "aviao" ou "seta"
+FORMA = "lateral"                   # "lateral", "aviao_unico", "aviao" ou "seta"
 ALTURA_VOLUME_MM = 4               # altura real do número (ex.: o "1")
 LARGURA_MM, ALTURA_MM = 100, 120   # área útil da frente do frasco
 
@@ -192,11 +192,70 @@ def _aviao_unico(esmaecer):
     return "\n    ".join(out)
 
 
+def _aviao_perfil(nx, ny, L, cor=AZUL_NOITE):
+    """Avião agrícola genérico de perfil, voando para a direita.
+    (nx, ny): ponta do nariz; L: comprimento (unidades). Devolve (svg, ponto da barra)."""
+    def P(x, y):
+        return f"{nx + x * L:.1f},{ny + y * L:.1f}"
+    fus = (f"M{P(-0.02,-0.045)} L{P(-0.20,-0.06)} L{P(-0.24,-0.075)} "
+           f"Q{P(-0.28,-0.165)} {P(-0.37,-0.155)} L{P(-0.47,-0.085)} L{P(-0.90,-0.05)} "
+           f"L{P(-0.97,-0.21)} L{P(-1.04,-0.21)} L{P(-1.035,-0.02)} L{P(-1.0,0.01)} "
+           f"L{P(-0.45,0.065)} L{P(-0.22,0.075)} L{P(-0.03,0.045)} Q{P(0.01,0)} {P(-0.02,-0.045)} Z")
+    asa = (f"M{P(-0.17,0.07)} Q{P(-0.18,0.05)} {P(-0.26,0.058)} L{P(-0.43,0.072)} "
+           f"L{P(-0.43,0.088)} L{P(-0.19,0.095)} Q{P(-0.16,0.09)} {P(-0.17,0.07)} Z")
+    emp = f"M{P(-0.87,-0.005)} L{P(-1.04,-0.02)} L{P(-1.04,0.0)} L{P(-0.87,0.012)} Z"
+    trem = (f"M{P(-0.235,0.08)} L{P(-0.20,0.08)} L{P(-0.165,0.19)} L{P(-0.185,0.195)} Z "
+            f"M{P(-0.13,0.205)} A{0.036*L:.1f},{0.036*L:.1f} 0 1 0 {P(-0.202,0.205)} "
+            f"A{0.036*L:.1f},{0.036*L:.1f} 0 1 0 {P(-0.13,0.205)} Z "
+            f"M{P(-0.965,0.03)} A{0.014*L:.1f},{0.014*L:.1f} 0 1 0 {P(-0.993,0.03)} "
+            f"A{0.014*L:.1f},{0.014*L:.1f} 0 1 0 {P(-0.965,0.03)} Z")
+    helice = f"M{P(0.008,-0.15)} L{P(0.020,-0.15)} L{P(0.020,0.15)} L{P(0.008,0.15)} Z"
+    barra = f"M{P(-0.43,0.095)} L{P(-0.22,0.098)} L{P(-0.22,0.108)} L{P(-0.43,0.105)} Z"
+    cabine = f"M{P(-0.27,-0.078)} Q{P(-0.30,-0.145)} {P(-0.365,-0.14)} L{P(-0.445,-0.088)} Z"
+    svg = (f'<g fill="{cor}" stroke="{GELO}" stroke-width="12" stroke-linejoin="round" '
+           f'paint-order="stroke"><path d="{fus} {asa} {emp} {trem} {helice} {barra}"/></g>'
+           f'<path d="{cabine}" fill="{AZUL_CEU}"/>')
+    return svg, (nx - 0.33 * L, ny + 0.105 * L)
+
+
+def _lateral(esmaecer):
+    """Vista lateral: o avião voa para a direita e a calda sai da barra,
+    fica para trás e cai até o chão em cinco faixas coladas."""
+    NARIZ, L = (1700, 1010), 700
+    aviao, (bx, by) = _aviao_perfil(*NARIZ, L)
+    cores = [AZUL_CEU, AZUL_CALDA, AZUL_NOITE, AZUL_CALDA, AZUL_CEU]
+    # 6 divisas: (fim x, fim y, controle x, controle y). A primeira sai quase na
+    # horizontal para trás; a última cai quase reta. Ficam além do recorte.
+    fins = [(-500, 1700), (-250, 2000), (150, 2000), (550, 2000), (930, 2000), (1250, 2000)]
+    ctrl = [(bx - 1000, by + 20), (bx - 850, by + 60), (bx - 650, by + 110),
+            (bx - 430, by + 170), (bx - 230, by + 230), (bx - 60, by + 300)]
+    inicio = [(bx - 40 + 16 * k, by) for k in range(6)]   # barra vista de lado
+    def curva(k, n=90):
+        (x0, y0), (cx, cy), (x1, y1) = inicio[k], ctrl[k], fins[k]
+        pts = []
+        for i in range(n + 1):
+            t = i / n
+            u = 1 - t
+            pts.append((u*u*x0 + 2*u*t*cx + t*t*x1, u*u*y0 + 2*u*t*cy + t*t*y1))
+        return pts
+    bordas = [curva(k) for k in range(6)]
+    out = []
+    for i, cor in enumerate(cores):
+        pts = bordas[i] + bordas[i + 1][::-1]
+        d = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts) + " Z"
+        fill = "url(#gradCentral)" if (i == 2 and esmaecer) else cor
+        out.append(f'<path d="{d}" fill="{fill}" stroke="{fill}" stroke-width="2"/>')
+    out.append(aviao)
+    return "\n    ".join(out)
+
+
 def setas(esmaecer=True, forma=None):
     """Cinco faixas em perspectiva. A central se abre embaixo até encostar nas
     faixas 2 e 4, como passadas sobrepostas de uma aplicação sem falhas.
     forma = "aviao": cada faixa é o rastro de um avião agrícola; "seta": setas."""
     forma = forma or FORMA
+    if forma == "lateral":
+        return _lateral(esmaecer)
     if forma == "aviao_unico":
         return _aviao_unico(esmaecer)
     Y_CURVA = 1470
