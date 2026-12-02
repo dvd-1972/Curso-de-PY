@@ -470,7 +470,7 @@ def _bico(esmaecer):
     import random
     OX, OY = 1610, 975                 # orifício do bico
     ESC_BICO = 0.6                     # tamanho do bico e porta-bico
-    LEQUE = 110                        # abertura do leque
+    LEQUE = 90                         # abertura do leque
     EIXO = 180 - LEQUE / 2             # direção do jato: mantém a borda de cima horizontal
     R = 2600                           # alcance (sai do painel)
     cores = [AZUL_CEU, AZUL_CALDA, AZUL_NOITE, AZUL_CALDA, AZUL_CEU]
