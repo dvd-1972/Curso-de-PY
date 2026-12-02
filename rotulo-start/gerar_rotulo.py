@@ -24,7 +24,7 @@ FONTE = BASE / "fontes" / "archivo-latin-wdth-normal.woff2"
 
 # ---- PARÂMETROS DO RÓTULO ----
 VOLUME = "1 L"
-FORMA = "subida"                    # "subida", "obliqua", "perspectiva", "lateral", "aviao_unico", "aviao" ou "seta"
+FORMA = "bico"                      # "bico", "subida", "obliqua", "perspectiva", "lateral", "aviao_unico", "aviao" ou "seta"
 ALTURA_VOLUME_MM = 4               # altura real do número (ex.: o "1")
 LARGURA_MM, ALTURA_MM = 100, 120   # área útil da frente do frasco
 
@@ -464,11 +464,72 @@ def _subida(esmaecer):
     return "\n    ".join(out)
 
 
+def _bico(esmaecer):
+    """Bico de pulverização tipo leque no alto à direita; o jato abre em 80°
+    (o ângulo do manual Druppel) e se divide nas cinco faixas."""
+    import random
+    OX, OY = 1430, 1180                # orifício do bico
+    EIXO = 125                         # direção do jato (graus, 0 = direita, horário)
+    LEQUE = 80                         # abertura do leque
+    R = 2600                           # alcance (sai do painel)
+    cores = [AZUL_CEU, AZUL_CALDA, AZUL_NOITE, AZUL_CALDA, AZUL_CEU]
+    def dirv(g):
+        r = math.radians(g)
+        return math.cos(r), math.sin(r)
+    out = []
+    # leque: 5 setores; começam numa fenda de 40 unidades (não num ponto)
+    px, py = dirv(EIXO + 90)
+    for i, cor in enumerate(cores):
+        a0 = EIXO + LEQUE / 2 - i * LEQUE / 5
+        a1 = a0 - LEQUE / 5
+        f0, f1 = (i / 5 - 0.5) * 40, ((i + 1) / 5 - 0.5) * 40
+        pts = [(OX + px * f0, OY + py * f0)]
+        for k in range(21):
+            g = a0 + (a1 - a0) * k / 20
+            dx, dy = dirv(g)
+            pts.append((OX + dx * R, OY + dy * R))
+        pts.append((OX + px * f1, OY + py * f1))
+        d = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts) + " Z"
+        fill = "url(#gradCentral)" if (i == 2 and esmaecer) else cor
+        out.append(f'<path d="{d}" fill="{fill}" stroke="{fill}" stroke-width="1.5"/>')
+    # gotículas (posições fixas por semente, para o arquivo não mudar a cada geração)
+    rnd = random.Random(7)
+    gotas = []
+    for _ in range(70):
+        g = EIXO + rnd.uniform(-LEQUE / 2 + 3, LEQUE / 2 - 3)
+        dist = 180 + rnd.random() ** 0.7 * 1100
+        dx, dy = dirv(g)
+        r = 4 + dist / 1100 * 9 * rnd.uniform(0.5, 1)
+        gotas.append(f'<circle cx="{OX + dx * dist:.1f}" cy="{OY + dy * dist:.1f}" r="{r:.1f}"/>')
+    out.append(f'<g fill="{GELO}">' + "".join(gotas) + '</g>')
+    # bico desenhado no referencial do jato (x = direção do jato, 0 = orifício)
+    corpo = (
+        f'<rect x="-1100" y="-72" width="700" height="144" fill="{AZUL_NOITE}"/>'           # tubo
+        f'<path d="M-440,-125 L-270,-125 L-270,125 L-440,125 Z" fill="{AZUL_NOITE}"/>'      # porca
+        f'<path d="M-400,-125 L-400,125 M-320,-125 L-320,125" stroke="{AZUL_CALDA}" stroke-width="8"/>'
+        f'<path d="M-280,-150 L-110,-150 Q-55,-150 -55,-95 L-55,95 Q-55,150 -110,150 '
+        f'L-280,150 Z" fill="{AZUL_NOITE}"/>'                                                # capa
+        f'<path d="M-250,-118 L-130,-118" stroke="{AZUL_CALDA}" stroke-width="10" stroke-linecap="round"/>'
+        f'<path d="M-80,-78 L-18,-78 Q0,-78 0,-60 L0,60 Q0,78 -18,78 L-80,78 Z" fill="{AZUL_CALDA}"/>'  # ponta
+        f'<path d="M-2,-46 L-2,46" stroke="{AZUL_NOITE}" stroke-width="10" stroke-linecap="round"/>'    # fenda
+    )
+    out.append(f'<g transform="translate({OX} {OY}) rotate({EIXO})" stroke-linejoin="round">'
+               f'<g stroke="{GELO}" stroke-width="16" fill="{GELO}">'
+               f'<rect x="-1100" y="-72" width="700" height="144"/>'
+               f'<path d="M-440,-125 L-270,-125 L-270,125 L-440,125 Z"/>'
+               f'<path d="M-280,-150 L-110,-150 Q-55,-150 -55,-95 L-55,95 Q-55,150 -110,150 L-280,150 Z"/>'
+               f'<path d="M-80,-78 L-18,-78 Q0,-78 0,-60 L0,60 Q0,78 -18,78 L-80,78 Z"/></g>'
+               f'{corpo}</g>')
+    return "\n    ".join(out)
+
+
 def setas(esmaecer=True, forma=None):
     """Cinco faixas em perspectiva. A central se abre embaixo até encostar nas
     faixas 2 e 4, como passadas sobrepostas de uma aplicação sem falhas.
     forma = "aviao": cada faixa é o rastro de um avião agrícola; "seta": setas."""
     forma = forma or FORMA
+    if forma == "bico":
+        return _bico(esmaecer)
     if forma == "subida":
         return _subida(esmaecer)
     if forma == "obliqua":
