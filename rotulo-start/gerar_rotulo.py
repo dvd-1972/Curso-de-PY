@@ -1,7 +1,7 @@
-"""Gera o rótulo frontal 1 L dos adjuvantes da linha (START, TOTEN): bico leque
+"""Gera o rótulo frontal 1 L dos adjuvantes da linha (START, TOTEN, QUILHA): bico leque
 com o jato em cinco faixas, marca Druppel em negativo sobre a faixa escura.
 
-Uso:  python gerar_rotulo.py [start|toten]   (sem argumento: todos)
+Uso:  python gerar_rotulo.py [start|toten|quilha]   (sem argumento: todos)
 Saídas em ./saida: rotulo-<produto>-<volume>.svg, .png (300 dpi) e .pdf.
 Versões anteriores (setas, aviões etc.) ficam no histórico do git.
 
@@ -56,6 +56,14 @@ PRODUTOS = {
         "assinatura": [("TO", "escuro"), ("T", "medio"), ("EN", "escuro")],
         "descritor": "ADJUVANTE AGRÍCOLA",
         "largura": 1819.714 * 1500 / 2119.714,     # mesma largura da palavra START
+    },
+    "quilha": {
+        # cores do rótulo do Teiken (Teiken-5litros_novo-logo.png): preto e ouro ocre;
+        # o ouro claro e o creme são derivados do ocre (45% e 92% de branco)
+        "cores": {"escuro": "#111111", "medio": "#C78000", "claro": "#E0B973", "gelo": "#F8F3EA"},
+        "assinatura": [("QUILH", "escuro"), ("A", "medio")],
+        "descritor": "ADJUVANTE AGRÍCOLA",
+        "altura": 208.7,                            # mesma altura de letra do START
     },
 }
 
@@ -242,9 +250,10 @@ def montar(produto):
         # assinatura montada pela regra da prancha START, centrada na área
         # branca (y=433). O descritor usa a mesma altura e o mesmo espaçamento do
         # START (H do START = 208,7 un.; espaçamento 0,168 em), para a linha ficar igual.
-        largura = cfg.get("largura", 1500)
         f_b = carregar_fonte(800)
         _, lu, _ = _forma_texto(f_b, "".join(t for t, _ in cfg["assinatura"]), 0.010)
+        largura = (cfg["altura"] * lu / f_b["OS/2"].sCapHeight if "altura" in cfg
+                   else cfg.get("largura", 1500))
         Hs = f_b["OS/2"].sCapHeight * largura / lu
         desc_cap = 0.16 * 208.7
         bloco = Hs + 0.29 * Hs + desc_cap
