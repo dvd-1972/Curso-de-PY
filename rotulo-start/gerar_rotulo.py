@@ -128,9 +128,9 @@ def montar():
   <rect width="{W}" height="{H}" fill="#FFFFFF"/>
   <path d="M0,760 H{W} V1870 H0 Z" fill="{GELO}"/>
 
-  <!-- faixa superior: Azul Noite + filete Azul Calda (substitui azul/verde do Start-up) -->
-  <path d="M0,0 H{W} V95 L0,135 Z" fill="{AZUL_NOITE}"/>
-  <path d="M0,160 L{W},120 V146 L0,186 Z" fill="{AZUL_CALDA}"/>
+  <!-- faixa superior: Azul Noite + filete Azul Calda (retas; substitui azul/verde do Start-up) -->
+  <rect x="0" y="0" width="{W}" height="115" fill="{AZUL_NOITE}"/>
+  <rect x="0" y="140" width="{W}" height="26" fill="{AZUL_CALDA}"/>
 
   <!-- assinatura START com descritor (arquivo original, já inclui a área de proteção H/2) -->
   {logo_start}
@@ -149,8 +149,8 @@ def montar():
   {vol}
 
   <!-- rodapé -->
-  <path d="M0,2265 L{W},2225 V2251 L0,2291 Z" fill="{AZUL_CALDA}"/>
-  <path d="M0,2316 L{W},2276 V{H} H0 Z" fill="{AZUL_NOITE}"/>
+  <rect x="0" y="2234" width="{W}" height="26" fill="{AZUL_CALDA}"/>
+  <rect x="0" y="2285" width="{W}" height="115" fill="{AZUL_NOITE}"/>
 </svg>
 '''
     return svg
