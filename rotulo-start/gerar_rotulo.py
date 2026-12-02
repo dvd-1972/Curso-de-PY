@@ -493,14 +493,21 @@ def _bico(esmaecer):
         fill = "url(#gradCentral)" if (i == 2 and esmaecer) else cor
         out.append(f'<path d="{d}" fill="{fill}" stroke="{fill}" stroke-width="1.5"/>')
     # gotículas (posições fixas por semente, para o arquivo não mudar a cada geração)
+    GOTAS_N, GOTAS_R = 160, 10         # quantidade e raio (10 = 1 mm de diâmetro)
     rnd = random.Random(7)
-    gotas = []
-    for _ in range(70):
-        g = EIXO + rnd.uniform(-LEQUE / 2 + 3, LEQUE / 2 - 3)
-        dist = 180 + rnd.random() ** 0.7 * 1100
+    gotas, centros, tentativas = [], [], 0
+    while len(centros) < GOTAS_N and tentativas < 20000:
+        tentativas += 1
+        g = EIXO + rnd.uniform(-LEQUE / 2 + 2, LEQUE / 2 - 2)
+        dist = 150 + rnd.random() ** 0.8 * 1500
         dx, dy = dirv(g)
-        r = 4 + dist / 1100 * 9 * rnd.uniform(0.5, 1)
-        gotas.append(f'<circle cx="{OX + dx * dist:.1f}" cy="{OY + dy * dist:.1f}" r="{r:.1f}"/>')
+        cx, cy = OX + dx * dist, OY + dy * dist
+        if not (0 < cx < W and 780 < cy < 1860):
+            continue
+        if any((cx - x) ** 2 + (cy - y) ** 2 < (GOTAS_R * 4) ** 2 for x, y in centros):
+            continue
+        centros.append((cx, cy))
+        gotas.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{GOTAS_R}"/>')
     out.append(f'<g fill="{GELO}">' + "".join(gotas) + '</g>')
     # bico desenhado no referencial do jato (x = direção do jato, 0 = orifício)
     corpo = (
