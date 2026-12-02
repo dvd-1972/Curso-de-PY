@@ -468,7 +468,8 @@ def _bico(esmaecer):
     """Bico de pulverização tipo leque no alto à direita; o jato abre em 80°
     (o ângulo do manual Druppel) e se divide nas cinco faixas."""
     import random
-    OX, OY = 1430, 1180                # orifício do bico
+    OX, OY = 1610, 975                 # orifício do bico
+    ESC_BICO = 0.6                     # tamanho do bico e porta-bico
     EIXO = 125                         # direção do jato (graus, 0 = direita, horário)
     LEQUE = 80                         # abertura do leque
     R = 2600                           # alcance (sai do painel)
@@ -493,7 +494,7 @@ def _bico(esmaecer):
         fill = "url(#gradCentral)" if (i == 2 and esmaecer) else cor
         out.append(f'<path d="{d}" fill="{fill}" stroke="{fill}" stroke-width="1.5"/>')
     # gotículas (posições fixas por semente, para o arquivo não mudar a cada geração)
-    GOTAS_N, GOTAS_R = 160, 10         # quantidade e raio (10 = 1 mm de diâmetro)
+    GOTAS_N, GOTAS_R = 0, 10           # quantidade e raio (10 = 1 mm de diâmetro)
     rnd = random.Random(7)
     gotas, centros, tentativas = [], [], 0
     while len(centros) < GOTAS_N and tentativas < 20000:
@@ -508,7 +509,8 @@ def _bico(esmaecer):
             continue
         centros.append((cx, cy))
         gotas.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{GOTAS_R}"/>')
-    out.append(f'<g fill="{GELO}">' + "".join(gotas) + '</g>')
+    if gotas:
+        out.append(f'<g fill="{GELO}">' + "".join(gotas) + '</g>')
     # bico desenhado no referencial do jato (x = direção do jato, 0 = orifício)
     corpo = (
         f'<rect x="-1100" y="-72" width="700" height="144" fill="{AZUL_NOITE}"/>'           # tubo
@@ -520,7 +522,7 @@ def _bico(esmaecer):
         f'<path d="M-80,-78 L-18,-78 Q0,-78 0,-60 L0,60 Q0,78 -18,78 L-80,78 Z" fill="{AZUL_CALDA}"/>'  # ponta
         f'<path d="M-2,-46 L-2,46" stroke="{AZUL_NOITE}" stroke-width="10" stroke-linecap="round"/>'    # fenda
     )
-    out.append(f'<g transform="translate({OX} {OY}) rotate({EIXO})" stroke-linejoin="round">'
+    out.append(f'<g transform="translate({OX} {OY}) rotate({EIXO}) scale({ESC_BICO})" stroke-linejoin="round">'
                f'<g stroke="{GELO}" stroke-width="16" fill="{GELO}">'
                f'<rect x="-1100" y="-72" width="700" height="144"/>'
                f'<path d="M-440,-125 L-270,-125 L-270,125 L-440,125 Z"/>'
