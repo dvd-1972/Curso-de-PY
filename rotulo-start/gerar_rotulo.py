@@ -11,6 +11,7 @@ import re
 import subprocess
 from pathlib import Path
 
+from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
@@ -23,6 +24,7 @@ FONTE = BASE / "fontes" / "archivo-latin-wdth-normal.woff2"
 
 # ---- PARÂMETROS DO RÓTULO ----
 VOLUME = "1 L"
+ALTURA_VOLUME_MM = 4               # altura real do número (ex.: o "1")
 LARGURA_MM, ALTURA_MM = 100, 120   # área útil da frente do frasco
 
 # Grade de desenho fixa (2000 x 2400); o SVG é escalado para LARGURA_MM.
@@ -116,8 +118,14 @@ def montar():
     logo_start, alt_start = logo("start-principal-cor.svg", 250, 210, 1500)
     logo_druppel, alt_dr = logo("druppel-horizontal-cor.svg", 40, 1915, 880)
 
-    vol, _ = texto_em_curva(f_bold, VOLUME, 1900, 2170, 110, AZUL_NOITE, "end")
-    cont, _ = texto_em_curva(f_semi, "CONTEÚDO", 1900, 2030, 34, AZUL_NOITE, "end", espac=0.25)
+    # converte a altura do número em mm para altura de maiúscula em unidades
+    gs, cm = f_bold.getGlyphSet(), f_bold.getBestCmap()
+    bp = BoundsPen(gs)
+    gs[cm[ord(VOLUME[0])]].draw(bp)
+    alt_num = bp.bounds[3] - bp.bounds[1]
+    cap_vol = ALTURA_VOLUME_MM / MM * f_bold["OS/2"].sCapHeight / alt_num
+    vol, _ = texto_em_curva(f_bold, VOLUME, 1900, 2150, cap_vol, AZUL_NOITE, "end")
+    cont, _ = texto_em_curva(f_semi, "CONTEÚDO", 1900, 2040, 34, AZUL_NOITE, "end", espac=0.25)
 
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{LARGURA_MM}mm" height="{ALTURA_MM}mm" viewBox="0 0 {W} {H}">
   <title>Rótulo START Adjuvante Multitarefas {VOLUME}</title>
