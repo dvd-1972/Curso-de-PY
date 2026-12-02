@@ -85,8 +85,8 @@ def logo(arquivo, x, y, largura):
 # Perspectiva única: na altura y, cada faixa fica em  centro + desloc * g(y)
 # e tem largura  larg * h(y). Como g é igual para todas, as faixas nunca se
 # cruzam; g e h valem 1 a partir de Y_CURVA (trecho vertical).
-FATOR_X, FATOR_W = 4.2, 3.6      # quanto a base abre e alarga em relação ao topo
-Y_BASE, Y_CURVA = 1900, 1420     # Y_BASE fica abaixo do recorte do painel
+FATOR_X, FATOR_W = 2.5, 2.2      # quanto a base abre e alarga em relação ao topo
+Y_BASE, Y_CURVA = 1900, 1440     # Y_BASE fica abaixo do recorte do painel
 
 
 def _fator(y, fator):
@@ -98,7 +98,7 @@ def _fator(y, fator):
 
 def _seta(desloc, larg, y_ponta, cor, n=90):
     xc = W / 2
-    cab_l, cab_h = larg * 2.1, larg * 1.25
+    cab_l, cab_h = larg * 1.9, larg * 1.1
     ys = [Y_BASE - (Y_BASE - Y_CURVA) * i / n for i in range(n + 1)]
     esq = [(xc + desloc * _fator(y, FATOR_X) - larg * _fator(y, FATOR_W) / 2, y) for y in ys]
     dir_ = [(xc + desloc * _fator(y, FATOR_X) + larg * _fator(y, FATOR_W) / 2, y) for y in ys]
@@ -112,11 +112,12 @@ def _seta(desloc, larg, y_ponta, cor, n=90):
 def setas():
     # (deslocamento do eixo no topo, largura no topo, ponta, cor)
     conf = [
-        (-300, 74, 1180, AZUL_CEU),
-        (-150, 84, 1000, AZUL_CALDA),
-        (0, 96, 860, AZUL_NOITE),
-        (150, 84, 1120, AZUL_CALDA),
-        (300, 74, 1280, AZUL_CEU),
+        # setas externas alinhadas às bordas da palavra START (x ≈ 356 e 1644)
+        (-534, 96, 1170, AZUL_CEU),
+        (-267, 112, 1020, AZUL_CALDA),
+        (0, 128, 880, AZUL_NOITE),
+        (267, 112, 1100, AZUL_CALDA),
+        (534, 96, 1240, AZUL_CEU),
     ]
     return "\n    ".join(_seta(*c) for c in conf)
 
