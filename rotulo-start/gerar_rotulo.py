@@ -468,7 +468,7 @@ def _bico(esmaecer):
     """Bico de pulverização tipo leque no alto à direita; o jato abre em 80°
     (o ângulo do manual Druppel) e se divide nas cinco faixas."""
     import random
-    OX, OY = 1610, 975                 # orifício do bico
+    OX, OY = 1790, 975                 # orifício do bico
     ESC_BICO = 0.6                     # tamanho do bico e porta-bico
     LEQUE = 90                         # abertura do leque
     EIXO = 180 - LEQUE / 2             # direção do jato: mantém a borda de cima horizontal
