@@ -24,7 +24,7 @@ FONTE = BASE / "fontes" / "archivo-latin-wdth-normal.woff2"
 
 # ---- PARÂMETROS DO RÓTULO ----
 VOLUME = "1 L"
-FORMA = "perspectiva"               # "perspectiva", "lateral", "aviao_unico", "aviao" ou "seta"
+FORMA = "obliqua"                   # "obliqua", "perspectiva", "lateral", "aviao_unico", "aviao" ou "seta"
 ALTURA_VOLUME_MM = 4               # altura real do número (ex.: o "1")
 LARGURA_MM, ALTURA_MM = 100, 120   # área útil da frente do frasco
 
@@ -279,11 +279,146 @@ def _perspectiva(esmaecer):
     return (f'<g transform="{t}">' + "".join(faixas) + _aviao(0, 0, ENV) + '</g>')
 
 
+# ---------- vista oblíqua 3D (avião e faixas projetados pela mesma câmera) ----------
+def _v_sub(a, b): return (a[0]-b[0], a[1]-b[1], a[2]-b[2])
+def _v_dot(a, b): return a[0]*b[0] + a[1]*b[1] + a[2]*b[2]
+def _v_cross(a, b): return (a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0])
+def _v_norm(a):
+    L = math.sqrt(_v_dot(a, a)) or 1
+    return (a[0]/L, a[1]/L, a[2]/L)
+
+
+class _Camera:
+    def __init__(self, pos, alvo, focal=1.0):
+        self.pos = pos
+        self.f = _v_norm(_v_sub(alvo, pos))
+        self.r = _v_norm(_v_cross(self.f, (0, 0, 1)))
+        self.u = _v_cross(self.r, self.f)
+        self.focal = focal
+
+    def proj(self, p):
+        d = _v_sub(p, self.pos)
+        z = _v_dot(d, self.f)
+        return (self.focal * _v_dot(d, self.r) / z, -self.focal * _v_dot(d, self.u) / z, z)
+
+
+def _modelo_aviao():
+    """Faces 3D (metros) de um agrícola monomotor de asa baixa, proporções tipo
+    Ipanema. X para frente, Y para a esquerda, Z para cima. (pontos, papel)"""
+    F = []
+    # fuselagem: estações (x, largura, altura, z da base)
+    est = [(2.55, 0.40, 0.40, 0.45), (2.25, 1.30, 1.30, -0.05), (0.60, 1.45, 1.45, -0.10),
+           (-1.10, 1.35, 1.35, -0.05), (-5.20, 0.30, 0.40, 0.60)]
+    def sec(x, w, h, zb, n=8):
+        return [(x, w/2 * math.cos(2*math.pi*(k+0.5)/n), zb + h/2 + h/2 * math.sin(2*math.pi*(k+0.5)/n))
+                for k in range(n)]
+    secs = [sec(*e) for e in est]
+    for a, b in zip(secs, secs[1:]):
+        for i in range(len(a)):
+            j = (i + 1) % len(a)
+            F.append(([a[i], a[j], b[j], b[i]], "corpo"))
+    F.append((secs[0], "corpo"))
+    # cabine (vidro)
+    cab = [(0.9, 0.58, 1.30), (0.3, 0.44, 2.00), (-0.7, 0.44, 2.00), (-1.7, 0.56, 1.25)]
+    cab_d = [(x, -y, z) for x, y, z in cab]
+    F.append((cab + cab_d[::-1], "vidro_topo"))
+    F.append(([cab[0], cab[1], cab[2], cab[3]], "vidro"))
+    F.append(([cab_d[0], cab_d[1], cab_d[2], cab_d[3]], "vidro"))
+    # asas com diedro
+    for sgn in (1, -1):
+        F.append(([(0.0, sgn*0.5, 0.0), (0.05, sgn*6.0, 0.45), (-1.45, sgn*6.0, 0.45),
+                   (-1.85, sgn*0.5, 0.0)], "asa"))
+        F.append(([(-4.30, sgn*0.15, 0.80), (-4.45, sgn*2.1, 0.84), (-5.15, sgn*2.1, 0.84),
+                   (-5.20, sgn*0.15, 0.80)], "asa"))
+    # deriva
+    F.append(([(-3.8, 0, 1.00), (-5.25, 0, 1.00), (-5.40, 0, 2.55), (-4.85, 0, 2.55)], "corpo"))
+    # barra de pulverização
+    F.append(([(-1.80, 5.3, 0.30), (-1.80, -5.3, 0.30), (-1.95, -5.3, 0.25), (-1.95, 5.3, 0.25)], "corpo"))
+    # trem de pouso
+    for sgn in (1, -1):
+        F.append(([(0.9, sgn*0.45, 0.0), (0.7, sgn*0.45, 0.0), (0.85, sgn*1.35, -1.05),
+                   (1.05, sgn*1.35, -1.05)], "corpo"))
+    # hélice (duas pás)
+    a = math.radians(35)
+    for sgn in (1, -1):
+        cy, cz = sgn * 1.35 * math.cos(a), 0.65 + sgn * 1.35 * math.sin(a)
+        F.append(([(2.60, 0.07, 0.65), (2.60, cy + 0.07, cz), (2.60, cy - 0.07, cz),
+                   (2.60, -0.07, 0.65)], "corpo"))
+    rodas = [(0.95, 1.40, -1.15, 0.33), (0.95, -1.40, -1.15, 0.33), (-5.0, 0, 0.35, 0.14)]
+    return F, rodas
+
+
+def _obliqua(esmaecer):
+    """Vista oblíqua de cima e da frente: o avião vem em direção a quem olha
+    (embaixo à direita) e as faixas ficam para trás, estreitando na distância."""
+    cam = _Camera(pos=(22.0, -30.0, 34.0), alvo=(-8.0, 0.0, -2.0), focal=1.0)
+    ALVO_TELA, LARG_AVIAO = (1260, 1380), 1100   # centro e largura do avião na tela
+    ALT = 3.0                                     # altura do voo (m)
+    BARRA, N_FAIXAS = 10.6, 5
+    cores = [AZUL_CEU, AZUL_CALDA, AZUL_NOITE, AZUL_CALDA, AZUL_CEU]
+    faces, rodas = _modelo_aviao()
+
+    # escala: avião com LARG_AVIAO de largura na tela
+    pts_av = [cam.proj(p) for f, _ in faces for p in f]
+    xs, ys = [p[0] for p in pts_av], [p[1] for p in pts_av]
+    esc = LARG_AVIAO / (max(xs) - min(xs))
+    ox = ALVO_TELA[0] - esc * (max(xs) + min(xs)) / 2
+    oy = ALVO_TELA[1] - esc * (max(ys) + min(ys)) / 2
+    def tela(p):
+        x, y, z = cam.proj(p)
+        return (ox + esc * x, oy + esc * y, z)
+    def caminho(pts):
+        return "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y, _ in pts) + " Z"
+
+    out = []
+    # faixas: saem da barra, descem até o chão e seguem para trás
+    ss = [0, 0.4, 1, 2, 3.5, 5.5, 8, 12, 17, 24, 34, 48, 66, 90, 130, 200]
+    def ponto(s, y):
+        z = -ALT + (ALT + 0.27) * math.exp(-s / 5.0)
+        return (-1.9 - s, y * (1 + 0.006 * s), z)
+    larg = BARRA / N_FAIXAS
+    for i, cor in enumerate(cores):
+        y0, y1 = BARRA / 2 - i * larg, BARRA / 2 - (i + 1) * larg
+        borda_a = [tela(ponto(s, y0)) for s in ss]
+        borda_b = [tela(ponto(s, y1 - 0.02)) for s in ss]
+        fill = "url(#gradCentral)" if (i == 2 and esmaecer) else cor
+        out.append(f'<path d="{caminho(borda_a + borda_b[::-1])}" fill="{fill}"/>')
+
+    # avião: pintor (faces mais distantes primeiro). Superfícies voltadas para
+    # cima em Azul Noite, laterais em Azul Calda (como as faixas de pintura).
+    def tom(f, papel):
+        if papel.startswith("vidro"):
+            return AZUL_CEU
+        (ax, ay, az), (bx, by, bz), (cx, cy, cz) = f[0], f[1], f[2]
+        n = _v_norm(_v_cross((bx-ax, by-ay, bz-az), (cx-ax, cy-ay, cz-az)))
+        return AZUL_NOITE if abs(n[2]) > 0.55 else AZUL_CALDA
+    proj = []
+    for f, papel in faces:
+        pts = [tela(p) for p in f]
+        proj.append((sum(p[2] for p in pts) / len(pts), pts, tom(f, papel)))
+    for x, y, z, r in rodas:
+        cx, cy, cz = tela((x, y, z))
+        proj.append((cz - 50, ("roda", cx, cy, r * esc / cz), AZUL_NOITE))
+    proj.sort(key=lambda t: -t[0])
+    def desenha(pts, cor, traco, larg):
+        if isinstance(pts, tuple):
+            _, cx, cy, r = pts
+            return (f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r:.1f}" fill="{cor}" '
+                    f'stroke="{traco}" stroke-width="{larg}"/>')
+        return (f'<path d="{caminho(pts)}" fill="{cor}" stroke="{traco}" '
+                f'stroke-width="{larg}" stroke-linejoin="round"/>')
+    out += [desenha(pts, GELO, GELO, 16) for _, pts, _ in proj]     # contorno
+    out += [desenha(pts, cor, cor, 1.5) for _, pts, cor in proj]    # pintura
+    return "\n    ".join(out)
+
+
 def setas(esmaecer=True, forma=None):
     """Cinco faixas em perspectiva. A central se abre embaixo até encostar nas
     faixas 2 e 4, como passadas sobrepostas de uma aplicação sem falhas.
     forma = "aviao": cada faixa é o rastro de um avião agrícola; "seta": setas."""
     forma = forma or FORMA
+    if forma == "obliqua":
+        return _obliqua(esmaecer)
     if forma == "perspectiva":
         return _perspectiva(esmaecer)
     if forma == "lateral":
