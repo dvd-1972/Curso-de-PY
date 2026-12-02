@@ -471,7 +471,7 @@ def _bico(esmaecer):
     OX, OY = 1610, 975                 # orifício do bico
     ESC_BICO = 0.6                     # tamanho do bico e porta-bico
     EIXO = 125                         # direção do jato (graus, 0 = direita, horário)
-    LEQUE = 80                         # abertura do leque
+    LEQUE = 110                        # abertura do leque
     R = 2600                           # alcance (sai do painel)
     cores = [AZUL_CEU, AZUL_CALDA, AZUL_NOITE, AZUL_CALDA, AZUL_CEU]
     def dirv(g):
