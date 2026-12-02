@@ -24,6 +24,7 @@ FONTE = BASE / "fontes" / "archivo-latin-wdth-normal.woff2"
 
 # ---- PARÂMETROS DO RÓTULO ----
 VOLUME = "1 L"
+FORMA = "aviao"                     # "aviao" ou "seta"
 ALTURA_VOLUME_MM = 4               # altura real do número (ex.: o "1")
 LARGURA_MM, ALTURA_MM = 100, 120   # área útil da frente do frasco
 
@@ -133,33 +134,78 @@ def _x_na_altura(borda, y):
     return pts[0][0] if y < pts[0][1] else pts[-1][0]
 
 
-def setas(esmaecer=True):
+def _faixa(esq, dir_, xt, wt, y_topo, cor):
+    """Faixa de pulverização: haste com topo reto (sem cabeça de seta)."""
+    pts = esq + [(xt - wt / 2, y_topo), (xt + wt / 2, y_topo)] + dir_[::-1]
+    d = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts) + " Z"
+    return f'<path d="{d}" fill="{cor}"/>'
+
+
+def _aviao(cx, y_asa, env, cor=AZUL_NOITE):
+    """Avião agrícola genérico visto de cima, bico para cima.
+    cx: eixo; y_asa: bordo de ataque da asa; env: envergadura (unidades)."""
+    def P(x, y):
+        return f"{cx + x * env:.1f},{y_asa + y * env:.1f}"
+    fus = (f"M{P(-0.05,-0.29)} Q{P(-0.05,-0.335)} {P(0,-0.335)} Q{P(0.05,-0.335)} {P(0.05,-0.29)} "
+           f"L{P(0.045,0.10)} L{P(0.018,0.42)} L{P(-0.018,0.42)} L{P(-0.045,0.10)} Z")
+    asa = (f"M{P(-0.49,0)} L{P(0.49,0)} Q{P(0.51,0.08)} {P(0.49,0.16)} "
+           f"L{P(-0.49,0.16)} Q{P(-0.51,0.08)} {P(-0.49,0)} Z")
+    emp = (f"M{P(-0.17,0.345)} L{P(0.17,0.345)} Q{P(0.185,0.38)} {P(0.17,0.415)} "
+           f"L{P(-0.17,0.415)} Q{P(-0.185,0.38)} {P(-0.17,0.345)} Z")
+    helice = f"M{P(-0.12,-0.356)} L{P(0.12,-0.356)} L{P(0.12,-0.336)} L{P(-0.12,-0.336)} Z"
+    cabine = (f"M{P(-0.028,-0.17)} Q{P(0,-0.21)} {P(0.028,-0.17)} L{P(0.028,-0.05)} "
+              f"L{P(-0.028,-0.05)} Z")
+    contorno = env * 0.035
+    return (f'<g fill="{cor}" stroke="{GELO}" stroke-width="{contorno:.1f}" '
+            f'stroke-linejoin="round" paint-order="stroke">'
+            f'<path d="{fus} {asa} {emp} {helice}"/></g>'
+            f'<path d="{cabine}" fill="{AZUL_CEU}"/>')
+
+
+def setas(esmaecer=True, forma=None):
     """Cinco faixas em perspectiva. A central se abre embaixo até encostar nas
-    setas 2 e 4, como jatos sobrepostos de uma aplicação sem falhas."""
-    FATOR_X, FATOR_W, Y_CURVA = 4.6, 2.6, 1470
+    faixas 2 e 4, como passadas sobrepostas de uma aplicação sem falhas.
+    forma = "aviao": cada faixa é o rastro de um avião agrícola; "seta": setas."""
+    forma = forma or FORMA
+    Y_CURVA = 1470
     Y_ABRE_INI, Y_ABRE_FIM = 1380, 1720   # onde a central começa e termina de abrir
     SOBREPOR = 6                          # sobreposição para não sobrar fresta
-    # (deslocamento do eixo no topo, largura no topo, ponta, cor)
-    conf = [
-        (-300, 74, 1180, AZUL_CEU),
-        (-150, 84, 1000, AZUL_CALDA),
-        (0, 96, 860, AZUL_NOITE),
-        (150, 84, 1120, AZUL_CALDA),
-        (300, 74, 1280, AZUL_CEU),
-    ]
+    if forma == "aviao":
+        FATOR_X, FATOR_W = 2.6, 1.8
+        Y_ABRE_INI, Y_ABRE_FIM = 1520, 1820
+        # (deslocamento do eixo, envergadura, bordo de ataque da asa, cor da faixa)
+        avioes = [
+            (-560, 240, 1260, AZUL_CEU),
+            (-280, 260, 1080, AZUL_CALDA),
+            (0, 280, 960, AZUL_NOITE),
+            (280, 260, 1160, AZUL_CALDA),
+            (560, 240, 1340, AZUL_CEU),
+        ]
+        # faixa = 62% da envergadura, começando no bordo de fuga (barra de pulverização)
+        conf = [(off, env * 0.62, y + env * 0.16, cor) for off, env, y, cor in avioes]
+    else:
+        FATOR_X, FATOR_W = 4.6, 2.6
+        conf = [
+            (-300, 74, 1180, AZUL_CEU),
+            (-150, 84, 1000, AZUL_CALDA),
+            (0, 96, 860, AZUL_NOITE),
+            (150, 84, 1120, AZUL_CALDA),
+            (300, 74, 1280, AZUL_CEU),
+        ]
+    fechar = _faixa if forma == "aviao" else _fechar
     xc = W / 2
     bordas, out = {}, []
     for i in [0, 4, 1, 3]:            # externas atrás, depois as 2 e 4
         off, wt, ponta, cor = conf[i]
         esq, dir_ = _contorno(xc + off * FATOR_X, wt * FATOR_W, xc + off, wt, Y_CURVA)
         bordas[i] = (esq, dir_)
-        out.append(_fechar(esq, dir_, xc + off, wt, ponta, cor))
+        out.append(fechar(esq, dir_, xc + off, wt, ponta, cor))
 
-    # seta central: reta, abrindo até a borda interna das setas 2 e 4
+    # faixa central: reta, abrindo até a borda interna das faixas 2 e 4
     _, wt, ponta, cor = conf[2]
-    borda_esq = bordas[1][1]          # lado direito da seta 2
-    borda_dir = bordas[3][0]          # lado esquerdo da seta 4
-    ys = [2240 - (2240 - Y_ABRE_INI) * k / 120 for k in range(121)]
+    borda_esq = bordas[1][1]
+    borda_dir = bordas[3][0]
+    ys = [2300 - (2300 - Y_ABRE_INI) * k / 120 for k in range(121)]
     esq, dir_ = [], []
     for y in ys:
         s = min(1, max(0, (y - Y_ABRE_INI) / (Y_ABRE_FIM - Y_ABRE_INI)))
@@ -168,7 +214,11 @@ def setas(esmaecer=True):
         xd = max(xc + wt / 2, _x_na_altura(borda_dir, y) + SOBREPOR)
         esq.append((xc - wt / 2 + (xe - (xc - wt / 2)) * s, y))
         dir_.append((xc + wt / 2 + (xd - (xc + wt / 2)) * s, y))
-    out.append(_fechar(esq, dir_, xc, wt, ponta, "url(#gradCentral)" if esmaecer else cor))
+    out.append(fechar(esq, dir_, xc, wt, ponta, "url(#gradCentral)" if esmaecer else cor))
+
+    if forma == "aviao":
+        for off, env, y, _ in avioes:
+            out.append(_aviao(xc + off, y, env))
     return "\n    ".join(out)
 
 
