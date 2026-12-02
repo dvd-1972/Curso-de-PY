@@ -148,7 +148,7 @@ def montar():
     f_semi = carregar_fonte(600)
 
     logo_start, alt_start = logo("start-principal-cor.svg", 250, 210, 1500)
-    logo_druppel, alt_dr = logo("druppel-horizontal-cor.svg", 40, 1915, 880)
+    logo_druppel, alt_dr = logo("druppel-horizontal-cor.svg", 40, 1926, 820)
 
     # converte a altura do número em mm para altura de maiúscula em unidades
     gs, cm = f_bold.getGlyphSet(), f_bold.getBestCmap()
