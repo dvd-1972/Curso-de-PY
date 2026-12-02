@@ -176,8 +176,8 @@ def montar():
     f_bold = carregar_fonte(800)
     f_semi = carregar_fonte(600)
 
-    logo_start, alt_start = logo("start-principal-cor.svg", 250, 210, 1500)
-    logo_druppel, alt_dr = logo("druppel-horizontal-cor.svg", 40, 1926, 820)
+    logo_start, alt_start = logo("start-principal-cor.svg", 250, 173, 1500)
+    logo_druppel, alt_dr = logo("druppel-horizontal-cor.svg", 40, 1956, 820)
 
     # converte a altura do número em mm para altura de maiúscula em unidades
     gs, cm = f_bold.getGlyphSet(), f_bold.getBestCmap()
@@ -185,14 +185,14 @@ def montar():
     gs[cm[ord(VOLUME[0])]].draw(bp)
     alt_num = bp.bounds[3] - bp.bounds[1]
     cap_vol = ALTURA_VOLUME_MM / MM * f_bold["OS/2"].sCapHeight / alt_num
-    vol, _ = texto_em_curva(f_bold, VOLUME, 1900, 2150, cap_vol, AZUL_NOITE, "end")
-    cont, _ = texto_em_curva(f_semi, "CONTEÚDO", 1900, 2040, 34, AZUL_NOITE, "end", espac=0.25)
+    vol, _ = texto_em_curva(f_bold, VOLUME, 1900, 2180, cap_vol, AZUL_NOITE, "end")
+    cont, _ = texto_em_curva(f_semi, "CONTEÚDO", 1900, 2070, 34, AZUL_NOITE, "end", espac=0.25)
 
     Y_NEVOA_INI, Y_NEVOA_FIM = 1640, 1900
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{LARGURA_MM}mm" height="{ALTURA_MM}mm" viewBox="0 0 {W} {H}">
   <title>Rótulo START Adjuvante Multitarefas {VOLUME}</title>
   <defs>
-    <clipPath id="areaSetas"><rect x="0" y="760" width="{W}" height="1474"/></clipPath>
+    <clipPath id="areaSetas"><rect x="0" y="760" width="{W}" height="1534"/></clipPath>
     <!-- base da seta central: Azul Noite clareando para Azul Calda (evita cinza na névoa) -->
     <linearGradient id="gradCentral" x1="0" y1="1480" x2="0" y2="1760" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="{AZUL_NOITE}"/>
@@ -207,11 +207,11 @@ def montar():
 
   <!-- fundo -->
   <rect width="{W}" height="{H}" fill="#FFFFFF"/>
-  <path d="M0,760 H{W} V2234 H0 Z" fill="{GELO}"/>
+  <path d="M0,760 H{W} V2294 H0 Z" fill="{GELO}"/>
 
   <!-- faixa superior: Azul Noite + filete Azul Calda (retas; substitui azul/verde do Start-up) -->
-  <rect x="0" y="0" width="{W}" height="115" fill="{AZUL_NOITE}"/>
-  <rect x="0" y="140" width="{W}" height="26" fill="{AZUL_CALDA}"/>
+  <rect x="0" y="0" width="{W}" height="55" fill="{AZUL_NOITE}"/>
+  <rect x="0" y="80" width="{W}" height="26" fill="{AZUL_CALDA}"/>
 
   <!-- assinatura START com descritor (arquivo original, já inclui a área de proteção H/2) -->
   {logo_start}
@@ -220,7 +220,7 @@ def montar():
   <g clip-path="url(#areaSetas)">
     {setas()}
   </g>
-  <rect x="0" y="{Y_NEVOA_INI}" width="{W}" height="{2234 - Y_NEVOA_INI}" fill="url(#nevoa)"/>
+  <rect x="0" y="{Y_NEVOA_INI}" width="{W}" height="{2294 - Y_NEVOA_INI}" fill="url(#nevoa)"/>
 
   <!-- empresa -->
   {logo_druppel}
@@ -230,8 +230,8 @@ def montar():
   {vol}
 
   <!-- rodapé -->
-  <rect x="0" y="2234" width="{W}" height="26" fill="{AZUL_CALDA}"/>
-  <rect x="0" y="2285" width="{W}" height="115" fill="{AZUL_NOITE}"/>
+  <rect x="0" y="2294" width="{W}" height="26" fill="{AZUL_CALDA}"/>
+  <rect x="0" y="2345" width="{W}" height="55" fill="{AZUL_NOITE}"/>
 </svg>
 '''
     return svg
