@@ -159,15 +159,21 @@ def montar():
     vol, _ = texto_em_curva(f_bold, VOLUME, 1900, 2150, cap_vol, AZUL_NOITE, "end")
     cont, _ = texto_em_curva(f_semi, "CONTEÚDO", 1900, 2040, 34, AZUL_NOITE, "end", espac=0.25)
 
+    Y_NEVOA_INI, Y_NEVOA_FIM = 1640, 1900
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{LARGURA_MM}mm" height="{ALTURA_MM}mm" viewBox="0 0 {W} {H}">
   <title>Rótulo START Adjuvante Multitarefas {VOLUME}</title>
   <defs>
-    <clipPath id="areaSetas"><rect x="0" y="760" width="{W}" height="1110"/></clipPath>
+    <clipPath id="areaSetas"><rect x="0" y="760" width="{W}" height="1474"/></clipPath>
+    <!-- esmaece a base das setas no fundo Gelo -->
+    <linearGradient id="nevoa" x1="0" y1="{Y_NEVOA_INI}" x2="0" y2="{Y_NEVOA_FIM}" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="{GELO}" stop-opacity="0"/>
+      <stop offset="1" stop-color="{GELO}" stop-opacity="1"/>
+    </linearGradient>
   </defs>
 
   <!-- fundo -->
   <rect width="{W}" height="{H}" fill="#FFFFFF"/>
-  <path d="M0,760 H{W} V1870 H0 Z" fill="{GELO}"/>
+  <path d="M0,760 H{W} V2234 H0 Z" fill="{GELO}"/>
 
   <!-- faixa superior: Azul Noite + filete Azul Calda (retas; substitui azul/verde do Start-up) -->
   <rect x="0" y="0" width="{W}" height="115" fill="{AZUL_NOITE}"/>
@@ -180,7 +186,7 @@ def montar():
   <g clip-path="url(#areaSetas)">
     {setas()}
   </g>
-  <path d="M0,1870 H{W}" stroke="{AZUL_CALDA}" stroke-width="6"/>
+  <rect x="0" y="{Y_NEVOA_INI}" width="{W}" height="{2234 - Y_NEVOA_INI}" fill="url(#nevoa)"/>
 
   <!-- empresa -->
   {logo_druppel}
