@@ -470,8 +470,11 @@ def _bico(esmaecer):
     import random
     OX, OY = 1790, 975                 # orifício do bico
     ESC_BICO = 0.6                     # tamanho do bico e porta-bico
-    BORDA_SUP = 190                    # borda de cima: 180 = horizontal; >180 sobe para a esquerda
-    LEQUE = 100                        # abertura do leque (borda direita = BORDA_SUP - LEQUE)
+    # divisas das faixas (graus; 180 = horizontal para a esquerda, 90 = para baixo).
+    # 190: a borda de cima sobe e invade a área branca; 151: a faixa azul-noite
+    # cobre a marca Druppel inteira; 108/82: o Azul Céu cobre o "1 L" inteiro.
+    DIVISAS = [190, 170, 151, 128, 108, 82]
+    BORDA_SUP, LEQUE = DIVISAS[0], DIVISAS[0] - DIVISAS[-1]
     EIXO = BORDA_SUP - LEQUE / 2       # direção do jato
     R = 2600                           # alcance (sai do painel)
     cores = [AZUL_CEU, AZUL_CALDA, AZUL_NOITE, AZUL_CALDA, AZUL_CEU]
@@ -482,8 +485,7 @@ def _bico(esmaecer):
     # leque: 5 setores; começam numa fenda de 40 unidades (não num ponto)
     px, py = dirv(EIXO + 90)
     for i, cor in enumerate(cores):
-        a0 = EIXO + LEQUE / 2 - i * LEQUE / 5
-        a1 = a0 - LEQUE / 5
+        a0, a1 = DIVISAS[i], DIVISAS[i + 1]
         f0 = f1 = 0                    # todas as faixas saem do orifício
         pts = [(OX + px * f0, OY + py * f0)]
         for k in range(21):
@@ -606,12 +608,16 @@ def setas(esmaecer=True, forma=None):
 
 
 def montar(esmaecer=True):
+    if FORMA == "bico":
+        esmaecer = False               # o leque desce até a base; névoa apagaria a marca
     """esmaecer=True: setas somem numa névoa; False: setas sólidas com corte reto."""
     f_bold = carregar_fonte(800)
     f_semi = carregar_fonte(600)
 
     logo_start, alt_start = logo("start-principal-cor.svg", 250, 173, 1500)
-    logo_druppel, alt_dr = logo("druppel-horizontal-cor.svg", 40, 1956, 820)
+    # no layout do bico a faixa azul-noite passa por baixo da marca: usa o negativo do manual
+    arq_druppel = "druppel-horizontal-negativo.svg" if FORMA == "bico" else "druppel-horizontal-cor.svg"
+    logo_druppel, alt_dr = logo(arq_druppel, 40, 1956, 820)
 
     # converte a altura do número em mm para altura de maiúscula em unidades
     gs, cm = f_bold.getGlyphSet(), f_bold.getBestCmap()
@@ -624,7 +630,7 @@ def montar(esmaecer=True):
 
     Y_NEVOA_INI, Y_NEVOA_FIM = 1640, 1900
     Y_TOPO = 600 if FORMA == "bico" else 760   # o leque do bico pode invadir a área branca
-    Y_CORTE = 1880                      # fim das setas na versão sólida
+    Y_CORTE = 2294 if FORMA == "bico" else 1880   # fim das faixas (bico: até a faixa inferior)
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{LARGURA_MM}mm" height="{ALTURA_MM}mm" viewBox="0 0 {W} {H}">
   <title>Rótulo START Adjuvante Multitarefas {VOLUME}</title>
   <defs>
