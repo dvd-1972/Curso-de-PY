@@ -427,9 +427,9 @@ def _obliqua(esmaecer):
 def _subida(esmaecer):
     """Avião de perfil em subida (bico para cima); a faixa vem da esquerda quase
     na horizontal e curva para cima até a barra, na mesma inclinação do avião."""
-    NARIZ, L, SUB = (1720, 1190), 760, 12        # nariz, comprimento, subida (graus)
-    T_BARRA, T_ESQ = 50, 300                      # espessura da faixa na barra e na esquerda
-    Y_ESQ = 1600                                  # altura da faixa na borda esquerda
+    NARIZ, L, SUB = (1700, 1210), 600, 12        # nariz, comprimento, subida (graus)
+    T_BARRA, T_ESQ = 44, 480                      # espessura da faixa na barra e na esquerda
+    Y_ESQ = 1580                                  # altura da faixa na borda esquerda
     nx, ny = NARIZ
     aviao, (bx0, by0) = _aviao_perfil(nx, ny, L)
     a = math.radians(-SUB)
