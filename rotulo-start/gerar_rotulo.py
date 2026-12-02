@@ -81,34 +81,44 @@ def logo(arquivo, x, y, largura):
             f'viewBox="{vb}">{corpo}</svg>'), alt
 
 
-# ---------- leque de setas (80°, mesmo ângulo do bico leque) ----------
+# ---------- setas ascendentes (abrem embaixo, curvam e sobem paralelas) ----------
+# Perspectiva única: na altura y, cada faixa fica em  centro + desloc * g(y)
+# e tem largura  larg * h(y). Como g é igual para todas, as faixas nunca se
+# cruzam; g e h valem 1 a partir de Y_CURVA (trecho vertical).
+FATOR_X, FATOR_W = 4.2, 3.6      # quanto a base abre e alarga em relação ao topo
+Y_BASE, Y_CURVA = 1900, 1420     # Y_BASE fica abaixo do recorte do painel
+
+
+def _fator(y, fator):
+    if y <= Y_CURVA:
+        return 1.0
+    s = (Y_BASE - y) / (Y_BASE - Y_CURVA)          # 0 na base, 1 no fim da curva
+    return 1 + (fator - 1) * (1 - s) ** 2.2
+
+
+def _seta(desloc, larg, y_ponta, cor, n=90):
+    xc = W / 2
+    cab_l, cab_h = larg * 2.1, larg * 1.25
+    ys = [Y_BASE - (Y_BASE - Y_CURVA) * i / n for i in range(n + 1)]
+    esq = [(xc + desloc * _fator(y, FATOR_X) - larg * _fator(y, FATOR_W) / 2, y) for y in ys]
+    dir_ = [(xc + desloc * _fator(y, FATOR_X) + larg * _fator(y, FATOR_W) / 2, y) for y in ys]
+    xt, yb = xc + desloc, y_ponta + cab_h
+    pts = esq + [(xt - larg / 2, yb), (xt - cab_l / 2, yb), (xt, y_ponta),
+                 (xt + cab_l / 2, yb), (xt + larg / 2, yb)] + dir_[::-1]
+    d = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts) + " Z"
+    return f'<path d="{d}" fill="{cor}"/>'
+
+
 def setas():
-    ox, oy = W / 2, 2260           # origem comum, escondida atrás do rodapé
-    angulos = [-40, -20, 0, 20, 40]
-    comprimentos = [960, 1220, 1400, 1220, 960]
-    esp = 64                        # espessura da haste
-    cab_l, cab_h = 150, 150         # cabeça da seta
-    out = []
-    for a, L in zip(angulos, comprimentos):
-        r = math.radians(a)
-        ux, uy = math.sin(r), -math.cos(r)       # direção
-        px, py = -uy, ux                         # perpendicular
-        tx, ty = ox + ux * L, oy + uy * L        # ponta
-        bx, by = tx - ux * cab_h, ty - uy * cab_h  # base da cabeça
-        h = esp / 2
-        c = cab_l / 2
-        pts = [
-            (ox + px * h, oy + py * h),
-            (bx + px * h, by + py * h),
-            (bx + px * c, by + py * c),
-            (tx, ty),
-            (bx - px * c, by - py * c),
-            (bx - px * h, by - py * h),
-            (ox - px * h, oy - py * h),
-        ]
-        d = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts) + " Z"
-        out.append(f'<path d="{d}" fill="url(#gradSeta)"/>')
-    return "\n    ".join(out)
+    # (deslocamento do eixo no topo, largura no topo, ponta, cor)
+    conf = [
+        (-300, 74, 1180, AZUL_CEU),
+        (-150, 84, 1000, AZUL_CALDA),
+        (0, 96, 860, AZUL_NOITE),
+        (150, 84, 1120, AZUL_CALDA),
+        (300, 74, 1280, AZUL_CEU),
+    ]
+    return "\n    ".join(_seta(*c) for c in conf)
 
 
 def montar():
@@ -130,11 +140,6 @@ def montar():
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{LARGURA_MM}mm" height="{ALTURA_MM}mm" viewBox="0 0 {W} {H}">
   <title>Rótulo START Adjuvante Multitarefas {VOLUME}</title>
   <defs>
-    <linearGradient id="gradSeta" x1="0" y1="1" x2="0" y2="0" gradientUnits="objectBoundingBox">
-      <stop offset="0" stop-color="{AZUL_CEU}" stop-opacity="0"/>
-      <stop offset="0.35" stop-color="{AZUL_CEU}"/>
-      <stop offset="1" stop-color="{AZUL_CALDA}"/>
-    </linearGradient>
     <clipPath id="areaSetas"><rect x="0" y="760" width="{W}" height="1110"/></clipPath>
   </defs>
 
@@ -149,7 +154,7 @@ def montar():
   <!-- assinatura START com descritor (arquivo original, já inclui a área de proteção H/2) -->
   {logo_start}
 
-  <!-- leque de setas a 80° -->
+  <!-- setas ascendentes -->
   <g clip-path="url(#areaSetas)">
     {setas()}
   </g>
