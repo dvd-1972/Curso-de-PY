@@ -351,12 +351,22 @@ def _modelo_aviao():
 def _obliqua(esmaecer):
     """Vista oblíqua de cima e da frente: o avião vem em direção a quem olha
     (embaixo à direita) e as faixas ficam para trás, estreitando na distância."""
-    cam = _Camera(pos=(22.0, -30.0, 34.0), alvo=(-8.0, 0.0, -2.0), focal=1.0)
-    ALVO_TELA, LARG_AVIAO = (1260, 1380), 1100   # centro e largura do avião na tela
+    cam = _Camera(pos=(-6.0, -34.0, 9.0), alvo=(-6.0, 0.0, -1.5), focal=1.0)
+    ALVO_TELA, LARG_AVIAO = (1420, 1190), 900
+    SUBIDA = 14                                   # inclinação do avião (graus, bico para cima)
+    QUEDA = 5.0                                   # quanto a faixa desce até ficar horizontal (m)   # centro e largura do avião na tela
     ALT = 3.0                                     # altura do voo (m)
     BARRA, N_FAIXAS = 10.6, 5
     cores = [AZUL_CEU, AZUL_CALDA, AZUL_NOITE, AZUL_CALDA, AZUL_CEU]
     faces, rodas = _modelo_aviao()
+    # inclina o avião (arfagem) para seguir a subida da faixa
+    ca, sa = math.cos(math.radians(SUBIDA)), math.sin(math.radians(SUBIDA))
+    def arfagem(p):
+        x, y, z = p
+        return (x * ca - z * sa, y, x * sa + z * ca)
+    faces = [([arfagem(p) for p in f], papel) for f, papel in faces]
+    rodas = [(*arfagem((x, y, z)), r) for x, y, z, r in rodas]
+    xb, _, zb = arfagem((-1.87, 0, 0.27))         # barra de pulverização
 
     # escala: avião com LARG_AVIAO de largura na tela
     pts_av = [cam.proj(p) for f, _ in faces for p in f]
@@ -371,11 +381,13 @@ def _obliqua(esmaecer):
         return "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y, _ in pts) + " Z"
 
     out = []
-    # faixas: saem da barra, descem até o chão e seguem para trás
-    ss = [0, 0.4, 1, 2, 3.5, 5.5, 8, 12, 17, 24, 34, 48, 66, 90, 130, 200]
+    # faixas: saem da barra com a mesma inclinação do avião e vão ficando
+    # horizontais para trás (curva suave). Ficam na horizontal, como uma fita.
+    B = QUEDA / math.tan(math.radians(SUBIDA))
+    ss = [0, 0.5, 1.5, 3, 5, 8, 12, 17, 23, 30, 40, 52, 68, 90, 120, 160, 220]
     def ponto(s, y):
-        z = -ALT + (ALT + 0.27) * math.exp(-s / 5.0)
-        return (-1.9 - s, y * (1 + 0.006 * s), z)
+        z = zb - QUEDA * (1 - math.exp(-s / B))
+        return (xb - s, y * (1 + 0.004 * s), z)
     larg = BARRA / N_FAIXAS
     for i, cor in enumerate(cores):
         y0, y1 = BARRA / 2 - i * larg, BARRA / 2 - (i + 1) * larg
