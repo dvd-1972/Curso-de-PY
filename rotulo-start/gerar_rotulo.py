@@ -24,7 +24,7 @@ FONTE = BASE / "fontes" / "archivo-latin-wdth-normal.woff2"
 
 # ---- PARÂMETROS DO RÓTULO ----
 VOLUME = "1 L"
-FORMA = "aviao"                     # "aviao" ou "seta"
+FORMA = "aviao_unico"               # "aviao_unico", "aviao" ou "seta"
 ALTURA_VOLUME_MM = 4               # altura real do número (ex.: o "1")
 LARGURA_MM, ALTURA_MM = 100, 120   # área útil da frente do frasco
 
@@ -155,11 +155,41 @@ def _aviao(cx, y_asa, env, cor=AZUL_NOITE):
     helice = f"M{P(-0.12,-0.356)} L{P(0.12,-0.356)} L{P(0.12,-0.336)} L{P(-0.12,-0.336)} Z"
     cabine = (f"M{P(-0.028,-0.17)} Q{P(0,-0.21)} {P(0.028,-0.17)} L{P(0.028,-0.05)} "
               f"L{P(-0.028,-0.05)} Z")
-    contorno = env * 0.035
+    contorno = min(env * 0.035, 14)
     return (f'<g fill="{cor}" stroke="{GELO}" stroke-width="{contorno:.1f}" '
             f'stroke-linejoin="round" paint-order="stroke">'
             f'<path d="{fus} {asa} {emp} {helice}"/></g>'
             f'<path d="{cabine}" fill="{AZUL_CEU}"/>')
+
+
+def _aviao_unico(esmaecer):
+    """Um avião grande no centro; as cinco faixas saem da barra de pulverização
+    (bordo de fuga da asa), coladas umas às outras, e se abrem até a base."""
+    xc = W / 2
+    ENV, Y_ASA = 820, 1160            # envergadura e bordo de ataque da asa
+    BARRA = 0.62                      # barra de pulverização = 62% da envergadura
+    Y_BASE, ABERTURA = 1900, 420      # largura de cada faixa na base
+    CURVA = 1.6                       # >1: as faixas abrem mais perto da base
+    cores = [AZUL_CEU, AZUL_CALDA, AZUL_NOITE, AZUL_CALDA, AZUL_CEU]
+    y_topo = Y_ASA + ENV * 0.16
+    larg_topo = ENV * BARRA / 5
+    # 6 divisas compartilhadas entre faixas vizinhas: nunca sobra fresta
+    def divisa(k, y):
+        x_t = xc + (k - 2.5) * larg_topo
+        x_b = xc + (k - 2.5) * ABERTURA
+        s = (y - y_topo) / (Y_BASE - y_topo)
+        return x_t + (x_b - x_t) * s ** CURVA
+    ys = [y_topo + (2300 - y_topo) * i / 100 for i in range(101)]
+    out = []
+    for i, cor in enumerate(cores):
+        esq = [(divisa(i, y), y) for y in ys]
+        dir_ = [(divisa(i + 1, y) + (2 if i < 4 else 0), y) for y in ys]
+        pts = esq + dir_[::-1]
+        d = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts) + " Z"
+        fill = "url(#gradCentral)" if (i == 2 and esmaecer) else cor
+        out.append(f'<path d="{d}" fill="{fill}"/>')
+    out.append(_aviao(xc, Y_ASA, ENV))
+    return "\n    ".join(out)
 
 
 def setas(esmaecer=True, forma=None):
@@ -167,6 +197,8 @@ def setas(esmaecer=True, forma=None):
     faixas 2 e 4, como passadas sobrepostas de uma aplicação sem falhas.
     forma = "aviao": cada faixa é o rastro de um avião agrícola; "seta": setas."""
     forma = forma or FORMA
+    if forma == "aviao_unico":
+        return _aviao_unico(esmaecer)
     Y_CURVA = 1470
     Y_ABRE_INI, Y_ABRE_FIM = 1380, 1720   # onde a central começa e termina de abrir
     SOBREPOR = 6                          # sobreposição para não sobrar fresta
