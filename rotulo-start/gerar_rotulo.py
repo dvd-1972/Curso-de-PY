@@ -89,11 +89,9 @@ def _cubica(p0, p1, p2, p3, t):
     return pt, dv
 
 
-def _seta(xb, wb, xt, wt, y_curva, y_ponta, cor, y0=1900, n=80, prolongar=700):
-    """xb/wb: posição e largura na base; xt/wt: no trecho vertical.
-    A base é prolongada em linha reta (na direção em que a seta já vem) por
-    `prolongar` unidades, para sempre sair pela borda do painel."""
-    cab_l, cab_h = wt * 2.1, wt * 1.25
+def _contorno(xb, wb, xt, wt, y_curva, y0=1900, n=80, prolongar=700):
+    """Bordas esquerda e direita da haste (sem a cabeça), da base ao fim da curva.
+    A base é prolongada em linha reta para sempre sair pela borda do painel."""
     p0, p3 = (xb, y0), (xt, y_curva)
     p1 = (xb + (xt - xb) * 0.45, y0 - (y0 - y_curva) * 0.30)
     p2 = (xt, y_curva + (y0 - y_curva) * 0.55)
@@ -109,12 +107,16 @@ def _seta(xb, wb, xt, wt, y_curva, y_ponta, cor, y0=1900, n=80, prolongar=700):
         dir_.append((x + nx * h, y + ny * h))
     if esq[-1][0] > dir_[-1][0]:
         esq, dir_ = dir_, esq
-    # prolongamento reto da base
     dx, dy = p1[0] - p0[0], p1[1] - p0[1]
     L = math.hypot(dx, dy) or 1
     ex, ey = -dx / L * prolongar, -dy / L * prolongar
     esq.insert(0, (esq[0][0] + ex, esq[0][1] + ey))
     dir_.insert(0, (dir_[0][0] + ex, dir_[0][1] + ey))
+    return esq, dir_
+
+
+def _fechar(esq, dir_, xt, wt, y_ponta, cor):
+    cab_l, cab_h = wt * 2.1, wt * 1.25
     yb = y_ponta + cab_h
     pts = esq + [(xt - wt / 2, yb), (xt - cab_l / 2, yb), (xt, y_ponta),
                  (xt + cab_l / 2, yb), (xt + wt / 2, yb)] + dir_[::-1]
@@ -122,10 +124,21 @@ def _seta(xb, wb, xt, wt, y_curva, y_ponta, cor, y0=1900, n=80, prolongar=700):
     return f'<path d="{d}" fill="{cor}"/>'
 
 
+def _x_na_altura(borda, y):
+    """x de uma borda (lista de pontos) na altura y, por interpolação."""
+    pts = sorted(borda, key=lambda p: p[1])
+    for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+        if ya <= y <= yb:
+            return xa + (xb - xa) * ((y - ya) / ((yb - ya) or 1))
+    return pts[0][0] if y < pts[0][1] else pts[-1][0]
+
+
 def setas():
-    """Cinco faixas em perspectiva: a base abre FATOR_X vezes o espaçamento do
-    topo e alarga FATOR_W vezes."""
+    """Cinco faixas em perspectiva. A central se abre embaixo até encostar nas
+    setas 2 e 4, como jatos sobrepostos de uma aplicação sem falhas."""
     FATOR_X, FATOR_W, Y_CURVA = 4.6, 2.6, 1470
+    Y_ABRE_INI, Y_ABRE_FIM = 1380, 1720   # onde a central começa e termina de abrir
+    SOBREPOR = 6                          # sobreposição para não sobrar fresta
     # (deslocamento do eixo no topo, largura no topo, ponta, cor)
     conf = [
         (-300, 74, 1180, AZUL_CEU),
@@ -134,12 +147,28 @@ def setas():
         (150, 84, 1120, AZUL_CALDA),
         (300, 74, 1280, AZUL_CEU),
     ]
-    ordem = [0, 4, 1, 3, 2]          # externas atrás, central na frente
-    out = []
-    for i in ordem:
+    xc = W / 2
+    bordas, out = {}, []
+    for i in [0, 4, 1, 3]:            # externas atrás, depois as 2 e 4
         off, wt, ponta, cor = conf[i]
-        out.append(_seta(W / 2 + off * FATOR_X, wt * FATOR_W, W / 2 + off, wt,
-                         Y_CURVA, ponta, cor))
+        esq, dir_ = _contorno(xc + off * FATOR_X, wt * FATOR_W, xc + off, wt, Y_CURVA)
+        bordas[i] = (esq, dir_)
+        out.append(_fechar(esq, dir_, xc + off, wt, ponta, cor))
+
+    # seta central: reta, abrindo até a borda interna das setas 2 e 4
+    _, wt, ponta, cor = conf[2]
+    borda_esq = bordas[1][1]          # lado direito da seta 2
+    borda_dir = bordas[3][0]          # lado esquerdo da seta 4
+    ys = [2240 - (2240 - Y_ABRE_INI) * k / 120 for k in range(121)]
+    esq, dir_ = [], []
+    for y in ys:
+        s = min(1, max(0, (y - Y_ABRE_INI) / (Y_ABRE_FIM - Y_ABRE_INI)))
+        s = s * s * (3 - 2 * s)
+        xe = min(xc - wt / 2, _x_na_altura(borda_esq, y) - SOBREPOR)
+        xd = max(xc + wt / 2, _x_na_altura(borda_dir, y) + SOBREPOR)
+        esq.append((xc - wt / 2 + (xe - (xc - wt / 2)) * s, y))
+        dir_.append((xc + wt / 2 + (xd - (xc + wt / 2)) * s, y))
+    out.append(_fechar(esq, dir_, xc, wt, ponta, "url(#gradCentral)"))
     return "\n    ".join(out)
 
 
@@ -164,6 +193,11 @@ def montar():
   <title>Rótulo START Adjuvante Multitarefas {VOLUME}</title>
   <defs>
     <clipPath id="areaSetas"><rect x="0" y="760" width="{W}" height="1474"/></clipPath>
+    <!-- base da seta central: Azul Noite clareando para Azul Calda (evita cinza na névoa) -->
+    <linearGradient id="gradCentral" x1="0" y1="1480" x2="0" y2="1760" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="{AZUL_NOITE}"/>
+      <stop offset="1" stop-color="{AZUL_CALDA}"/>
+    </linearGradient>
     <!-- esmaece a base das setas no fundo Gelo -->
     <linearGradient id="nevoa" x1="0" y1="{Y_NEVOA_INI}" x2="0" y2="{Y_NEVOA_FIM}" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="{GELO}" stop-opacity="0"/>
