@@ -470,8 +470,9 @@ def _bico(esmaecer):
     import random
     OX, OY = 1790, 975                 # orifício do bico
     ESC_BICO = 0.6                     # tamanho do bico e porta-bico
-    LEQUE = 90                         # abertura do leque
-    EIXO = 180 - LEQUE / 2             # direção do jato: mantém a borda de cima horizontal
+    BORDA_SUP = 190                    # borda de cima: 180 = horizontal; >180 sobe para a esquerda
+    LEQUE = 100                        # abertura do leque (borda direita = BORDA_SUP - LEQUE)
+    EIXO = BORDA_SUP - LEQUE / 2       # direção do jato
     R = 2600                           # alcance (sai do painel)
     cores = [AZUL_CEU, AZUL_CALDA, AZUL_NOITE, AZUL_CALDA, AZUL_CEU]
     def dirv(g):
@@ -622,11 +623,12 @@ def montar(esmaecer=True):
     cont, _ = texto_em_curva(f_semi, "CONTEÚDO", 1900, 2070, 34, AZUL_NOITE, "end", espac=0.25)
 
     Y_NEVOA_INI, Y_NEVOA_FIM = 1640, 1900
+    Y_TOPO = 600 if FORMA == "bico" else 760   # o leque do bico pode invadir a área branca
     Y_CORTE = 1880                      # fim das setas na versão sólida
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{LARGURA_MM}mm" height="{ALTURA_MM}mm" viewBox="0 0 {W} {H}">
   <title>Rótulo START Adjuvante Multitarefas {VOLUME}</title>
   <defs>
-    <clipPath id="areaSetas"><rect x="0" y="760" width="{W}" height="{(2294 if esmaecer else Y_CORTE) - 760}"/></clipPath>
+    <clipPath id="areaSetas"><rect x="0" y="{Y_TOPO}" width="{W}" height="{(2294 if esmaecer else Y_CORTE) - Y_TOPO}"/></clipPath>
     <!-- base da seta central: Azul Noite clareando para Azul Calda (evita cinza na névoa) -->
     <linearGradient id="gradCentral" x1="0" y1="1480" x2="0" y2="1760" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="{AZUL_NOITE}"/>
